@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>الامتحان | العلواني في الرياضيات</title>
+<link rel="preconnect" href="https://script.google.com">
+<link rel="preconnect" href="https://script.googleusercontent.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#14213d;--gold:#fca311;--bg:#f6f7fb;--ink:#1b2233;--muted:#5d6679}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Cairo,Tahoma,sans-serif;background:var(--bg);color:var(--ink);line-height:1.8;min-height:100vh;display:flex;flex-direction:column}
+.wrap{width:min(1040px,100% - 32px);margin-inline:auto}
+header{background:var(--navy);color:#fff;background-image:linear-gradient(#ffffff0d 1px,transparent 1px),linear-gradient(90deg,#ffffff0d 1px,transparent 1px);background-size:32px 32px}
+nav{display:flex;align-items:center;gap:10px;padding:18px 0;font-weight:800}
+.logo{width:40px;height:40px;border-radius:10px;background:var(--gold);color:var(--navy);display:grid;place-items:center;font-size:24px}
+.hero{padding:44px 0 64px;text-align:center}
+h1{font-size:clamp(28px,6vw,48px);font-weight:800;line-height:1.5}
+h1 span{color:var(--gold)}
+.hero p{color:#cfd5e3;margin:10px auto 26px;max-width:520px}
+.btn{display:inline-block;background:var(--gold);color:var(--navy);font-weight:800;text-decoration:none;padding:10px 30px;border-radius:999px}
+main{flex:1;padding:40px 0 56px}
+h2{font-size:26px;margin-bottom:16px}
+input{width:100%;font:inherit;padding:12px 16px;border:1px solid #d5d9e4;border-radius:12px;background:#fff}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 22px}
+.filters button{font:inherit;cursor:pointer;border:1px solid #d5d9e4;background:#fff;border-radius:999px;padding:4px 18px;color:var(--ink)}
+.filters button[aria-pressed=true]{background:var(--navy);border-color:var(--navy);color:#fff}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
+.card{background:#fff;border-radius:16px;padding:20px;border-top:5px solid var(--gold);box-shadow:0 6px 20px #14213d12;display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+.card small{color:var(--muted)}
+.card h3{font-size:18px}
+.card a{margin-top:auto}
+.empty{grid-column:1/-1;text-align:center;background:#fff;border:2px dashed #d5d9e4;border-radius:16px;padding:44px 16px;color:var(--muted)}
+footer{background:var(--navy);color:#cfd5e3;text-align:center;padding:18px;font-size:14px}
+
+:root{--navy:#111a3a;--gold:#ffb020;--bg:#f7f8fd}
+html{scroll-behavior:smooth}
+header{background:radial-gradient(circle at 85% 10%,#4338ca 0,transparent 45%),radial-gradient(circle at 0 100%,#0e7490 0,transparent 45%),var(--navy)}
+.hero{display:grid;grid-template-columns:1.2fr 1fr;gap:24px;align-items:center;text-align:start;padding:36px 0 80px}
+.hero p{margin-inline:0}
+.badge{display:inline-block;border:1px solid #ffffff33;background:#ffffff14;border-radius:999px;padding:2px 16px;font-size:14px;margin-bottom:12px}
+.art{position:relative;height:250px;direction:ltr}
+.art span{position:absolute;display:grid;place-items:center;width:92px;height:92px;border-radius:24px;background:#ffffff17;border:1px solid #ffffff2e;font-size:40px;font-weight:800;box-shadow:0 16px 40px #0004;animation:f 5s ease-in-out infinite}
+.art span:nth-child(1){left:8%;top:10%;transform:rotate(-8deg)}
+.art span:nth-child(2){left:42%;top:0;background:var(--gold);color:var(--navy);width:118px;height:118px;font-size:60px;animation-delay:-1s}
+.art span:nth-child(3){left:72%;top:34%;animation-delay:-2s}
+.art span:nth-child(4){left:20%;top:58%;animation-delay:-3s}
+.art span:nth-child(5){left:52%;top:62%;animation-delay:-4s}
+@keyframes f{50%{translate:0 -12px}}
+@media(prefers-reduced-motion:reduce){.art span{animation:none}html{scroll-behavior:auto}}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:-72px;margin-bottom:44px}
+.step{background:#fff;border-radius:18px;padding:18px;box-shadow:0 12px 30px #111a3a1a}
+.step b{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:#eef0ff;color:#4338ca;margin-bottom:8px}
+.step p{color:var(--muted);font-size:14px}
+main{padding-top:0}
+h2{text-align:center}
+h2::after{content:"";display:block;width:60px;height:5px;border-radius:9px;background:var(--gold);margin:4px auto 0}
+.card{border-top:0;border-radius:20px;overflow:hidden;transition:translate .2s,box-shadow .2s}
+.card::before{content:"∑  π  √  x²";direction:ltr;text-align:center;align-self:stretch;margin:-20px -20px 6px;padding:20px;background:linear-gradient(135deg,#4338ca,#0e7490);color:#fff;font-size:24px}
+.card:hover{translate:0 -5px;box-shadow:0 18px 36px #111a3a26}
+.card a{align-self:stretch;text-align:center}
+@media(max-width:700px){.hero{grid-template-columns:1fr;text-align:center}.hero p{margin-inline:auto}.art{display:none}.steps{grid-template-columns:1fr}}
+.box{width:min(680px,100% - 32px);margin:24px auto;flex:1}
+.q{background:#fff;border-radius:18px;padding:18px;margin-bottom:16px;box-shadow:0 6px 20px #14213d12}
+.m{direction:ltr;text-align:center;font-size:26px;font-weight:800}
+.q button{display:block;width:100%;font:inherit;text-align:start;background:#fff;border:2px solid #d5d9e4;border-radius:12px;padding:8px 16px;margin-top:8px;cursor:pointer;color:var(--ink)}
+.q button:disabled{cursor:default}
+.q button.ok{background:#dcfce7;border-color:#16a34a}
+.q button.no{background:#fee2e2;border-color:#dc2626}
+#score{position:sticky;bottom:12px;background:var(--navy);color:#fff;border-radius:14px;padding:12px;text-align:center;font-weight:800}
+#start,#sent{background:#fff;border-radius:18px;padding:18px;box-shadow:0 6px 20px #14213d12;text-align:center;margin-bottom:16px}
+#start input{margin-bottom:12px}
+#start button,#sent button{font:inherit;border:0;cursor:pointer}
+#sent{margin-top:16px}
+#result{background:#fff;border-radius:18px;padding:18px;box-shadow:0 6px 20px #14213d12;text-align:center;font-size:22px;animation:in .5s ease backwards}
+.arc{animation:draw 1s ease backwards}
+@keyframes draw{from{stroke-dasharray:0 100}}
+@media(prefers-reduced-motion:reduce){.arc,#result{animation:none}}
+.q{animation:in .5s ease backwards}
+@keyframes in{from{opacity:0;transform:translateY(16px)}}
+.sending::after{content:"";display:block;width:28px;height:28px;margin:10px auto 0;border:4px solid #d5d9e4;border-top-color:#14213d;border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.q{animation:none}}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><div class="wrap"><nav><span class="logo">π</span><a href="./" style="color:#fff;text-decoration:none">العلواني في الرياضيات</a></nav></div></header>
+<main class="box"><h2 id="title">جاري التحميل...</h2><form id="start" hidden><input id="name" required maxlength="60" placeholder="اكتب اسمك الثلاثي" aria-label="اسم الطالب"><p id="nameError" role="alert" hidden style="color:#dc2626;margin-bottom:12px">لا، كمّل اسمك. اكتب اسمك الثلاثي.</p><button class="btn">ابدأ الامتحان</button></form><div id="list" hidden></div><div id="result" role="status" hidden></div><div id="sent" hidden></div><div id="score" hidden></div></main>
+<script>
+const RESULTS_URL="https://script.google.com/macros/s/AKfycbw8ebH459JC-gmGkWMN7k_MPyCPIb0XCn3UVDrnLPULxBEAEIBDTgQ31Q9bkfFeGlvH/exec";
+const EXAMS=[], $=id=>document.getElementById(id);
+const id=parseInt(new URLSearchParams(location.search).get("id"),10);
+function el(tag,text,cls){const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e}
+async function send(data){
+  const box=$("sent");box.hidden=false;box.textContent="جاري إرسال درجتك... متقفلش الصفحة";box.classList.add("sending");
+  try{
+    const r=await fetch(RESULTS_URL,{method:"POST",body:JSON.stringify(data),keepalive:true});
+    if((await r.text()).trim()!=="ok")throw 0;
+    box.classList.remove("sending");box.textContent="✅ درجتك اتبعتت للمستر.";
+  }catch{
+    box.classList.remove("sending");
+    box.textContent="⚠️ الدرجة متبعتتش. اتأكد من النت وحاول تاني. ";
+    const b=el("button","إعادة الإرسال","btn");b.onclick=()=>send(data);box.append(b);
+  }
+}
+// عدد الأسماء: "عبد الله" و"أبو بكر" و"نور الدين" كل واحد منهم اسم واحد
+function nameParts(name){
+  return name.trim().replace(/(^|\s)(عبد|أبو|ابو)\s+/g,"$1$2").replace(/\s+(الدين|الإسلام|الاسلام)(?=\s|$)/g,"$1")
+    .split(/\s+/).filter(w=>w.replace(/[^\p{L}]/gu,"").length>1).length;
+}
+// دايرة النتيجة: أقل من النص أحمر، النص أصفر، أكتر من النص أخضر
+function showResult(right,total){
+  const ratio=right/total, color=ratio<.5?"#dc2626":ratio===.5?"#eab308":"#16a34a";
+  const msg=ratio===1?"برافو 👏":ratio>.5?"عاش يا بطل":"شد حيلك شوية";
+  const box=$("result");
+  box.innerHTML=`<svg viewBox="0 0 120 120" width="160" height="160" aria-hidden="true"><circle cx="60" cy="60" r="50" fill="none" stroke="#e5e7ef" stroke-width="12"/>${right?`<circle class="arc" cx="60" cy="60" r="50" fill="none" stroke="${color}" stroke-width="12" pathLength="100" stroke-dasharray="${ratio*100} 100" transform="rotate(-90 60 60)"/>`:""}<text x="60" y="68" text-anchor="middle" font-size="24" font-weight="800" fill="${color}" direction="ltr">${right}/${total}</text></svg><h3>${msg}</h3>`;
+  box.hidden=false;box.scrollIntoView({behavior:"smooth",block:"center"});
+}
+function show(){
+  const ex=EXAMS[0];
+  if(!ex){$("title").textContent="الامتحان ده مش موجود.";return}
+  $("title").textContent=ex.title;
+  let done=0,right=0,student="";const wrong=[];
+  $("start").hidden=false;
+  $("start").onsubmit=e=>{e.preventDefault();student=$("name").value.trim();if(nameParts(student)<3){$("nameError").hidden=false;$("name").focus();return}
+    $("nameError").hidden=true;
+    $("start").hidden=true;$("list").hidden=false;$("score").hidden=false};
+  const status=()=>{$("score").textContent=done<ex.questions.length?`حليت ${done} من ${ex.questions.length}`:`خلصت! درجتك ${right} من ${ex.questions.length}`};
+  ex.questions.forEach((x,n)=>{
+    const card=el("section","","q");card.append(el("h3",(n+1)+". "+x.q));
+    if(x.m){const m=el("div",x.m,"m");card.append(m)}
+    const buttons=x.o.map((t,i)=>{
+      const b=el("button");const span=el("bdi",t);if(!/[\u0600-\u06FF]/.test(t))span.dir="ltr";b.append(span);
+      b.onclick=()=>{
+        buttons.forEach(k=>k.disabled=true);
+        buttons[x.a].classList.add("ok");
+        if(i===x.a)right++;else{b.classList.add("no");wrong.push(`سؤال ${n+1} (اختار: ${t})`)}
+        done++;status();
+        if(done===ex.questions.length)showResult(right,ex.questions.length),send({name:student,exam:ex.title,score:right,total:ex.questions.length,wrong:wrong.join(" ، ")||"مفيش"});
+      };
+      return b});
+    card.append(...buttons);$("list").append(card);
+  });
+  status();
+}
+const sc=document.createElement("script");sc.src="exam"+(id||0)+".js?v="+Date.now();sc.onload=sc.onerror=show;document.head.append(sc);
+</script>
+</body>
+</html>
