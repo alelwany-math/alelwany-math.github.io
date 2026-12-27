@@ -112,3 +112,15 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   .art span{animation:f 7s ease-in-out infinite}
   @media(prefers-reduced-motion:reduce){.card,.step,.q,#result,#start,.art span{animation:none}}
 </style>`);
+
+/* أماكن العناكب: يمين ووسط وشمال على كل المقاسات */
+document.head.insertAdjacentHTML('beforeend', `<style>
+  .tw-drop{width:52px}
+  .tw-drop[style*="left:5%"]{left:12px!important}
+  .tw-drop[style*="left:28%"]{left:calc(50% - 26px)!important;--h:120px!important}
+  .tw-drop[style*="left:93%"]{left:auto!important;right:12px}
+  @media(max-width:700px){.tw-drop{width:40px}.tw-drop svg{width:40px}
+    .tw-drop[style*="left:5%"]{left:6px!important}
+    .tw-drop[style*="left:28%"]{left:calc(50% - 20px)!important}
+    .tw-drop[style*="left:93%"]{right:6px}}
+</style>`);
