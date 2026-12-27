@@ -92,21 +92,12 @@ h2::after{content:"";display:block;width:60px;height:5px;border-radius:9px;backg
   <div class="grid" id="grid" aria-live="polite"><div class="empty">جاري تحميل الامتحانات...</div></div>
 </main>
 <footer>© العلواني في الرياضيات</footer>
-<script src="config.js"></script>
 <script>
-let exams=[], grade="الكل";
+let grade="الكل";
+const EXAMS=[];
+let exams=EXAMS;
 const $=id=>document.getElementById(id);
 function el(tag,text,cls){const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e}
-function parseCSV(t){
-  const rows=[];let row=[],cell="",quoted=false;
-  for(let i=0;i<t.length;i++){const c=t[i];
-    if(quoted){if(c=='"'){if(t[i+1]=='"'){cell+='"';i++}else quoted=false}else cell+=c}
-    else if(c=='"')quoted=true;
-    else if(c==','){row.push(cell);cell=""}
-    else if(c=='\n'){row.push(cell);rows.push(row);row=[];cell=""}
-    else if(c!='\r')cell+=c}
-  row.push(cell);rows.push(row);return rows;
-}
 function render(msg){
   const grid=$("grid");grid.replaceChildren();
   const q=$("q").value.trim();
@@ -114,8 +105,8 @@ function render(msg){
   if(!list.length){grid.append(el("div",msg||(exams.length?"مفيش امتحان بالاسم ده.":"لسه مفيش امتحانات. تابعنا قريب."),"empty"));return}
   for(const e of list){
     const card=el("article","","card");
-    card.append(el("small",[e.grade,e.date].filter(Boolean).join(" · ")),el("h3",e.title));
-    const a=el("a","ادخل الامتحان","btn");a.href=e.link;a.target="_blank";a.rel="noopener";
+    card.append(el("small",e.grade+" · "+e.questions.length+" أسئلة"),el("h3",e.title));
+    const a=el("a","ادخل الامتحان","btn");a.href="quiz.html?id="+e.id;
     card.append(a);grid.append(card);
   }
 }
@@ -125,17 +116,13 @@ function filters(){
     const b=el("button",n);b.setAttribute("aria-pressed",n==grade);
     b.onclick=()=>{grade=n;filters();render()};return b}));
 }
-async function load(){
-  if(!SHEET_CSV_URL)return render();
-  try{
-    const r=await fetch(SHEET_CSV_URL,{cache:"no-store"});
-    if(!r.ok)throw 0;
-    // الأعمدة بالترتيب: اسم الامتحان، الصف، الرابط، التاريخ (أول صف عناوين)
-    exams=parseCSV(await r.text()).slice(1)
-      .map(([title="",g="",link="",date=""])=>({title:title.trim(),grade:g.trim(),link:link.trim(),date:date.trim()}))
-      .filter(e=>e.title&&/^https?:\/\//i.test(e.link)).reverse();
-    filters();render();
-  }catch{render("تعذر تحميل الامتحانات. حدّث الصفحة وحاول تاني.")}
+// كل امتحان في ملف لوحده: exam1.js ، exam2.js ... لحد exam40.js
+// ارفع الملف يظهر الامتحان، وامسحه يختفي
+function load(){
+  const files=Array.from({length:40},(_,i)=>new Promise(done=>{
+    const sc=document.createElement("script");sc.src="exam"+(i+1)+".js?v="+Date.now();
+    sc.onload=sc.onerror=done;document.head.append(sc)}));
+  Promise.all(files).then(()=>{EXAMS.sort((a,b)=>b.id-a.id);filters();render()});
 }
 $("q").oninput=()=>render();
 load();
