@@ -67,20 +67,40 @@ h2::after{content:"";display:block;width:60px;height:5px;border-radius:9px;backg
 .q button.ok{background:#dcfce7;border-color:#16a34a}
 .q button.no{background:#fee2e2;border-color:#dc2626}
 #score{position:sticky;bottom:12px;background:var(--navy);color:#fff;border-radius:14px;padding:12px;text-align:center;font-weight:800}
+#start,#sent{background:#fff;border-radius:18px;padding:18px;box-shadow:0 6px 20px #14213d12;text-align:center;margin-bottom:16px}
+#start input{margin-bottom:12px}
+#start button,#sent button{font:inherit;border:0;cursor:pointer}
+#sent{margin-top:16px}
+[hidden]{display:none!important}
 </style>
 </head>
 <body>
 <header><div class="wrap"><nav><span class="logo">π</span><a href="./" style="color:#fff;text-decoration:none">العلواني في الرياضيات</a></nav></div></header>
-<main class="box"><h2 id="title">جاري التحميل...</h2><div id="list"></div><div id="score" hidden></div></main>
+<main class="box"><h2 id="title">جاري التحميل...</h2><form id="start" hidden><input id="name" required minlength="5" maxlength="60" placeholder="اكتب اسمك الثلاثي" aria-label="اسم الطالب"><button class="btn">ابدأ الامتحان</button></form><div id="list" hidden></div><div id="sent" hidden></div><div id="score" hidden></div></main>
 <script>
+const RESULTS_URL="https://script.google.com/macros/s/AKfycbw8ebH459JC-gmGkWMN7k_MPyCPIb0XCn3UVDrnLPULxBEAEIBDTgQ31Q9bkfFeGlvH/exec";
 const EXAMS=[], $=id=>document.getElementById(id);
 const id=parseInt(new URLSearchParams(location.search).get("id"),10);
 function el(tag,text,cls){const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e}
+async function send(data){
+  const box=$("sent");box.hidden=false;box.textContent="جاري إرسال درجتك...";
+  try{
+    const r=await fetch(RESULTS_URL,{method:"POST",body:JSON.stringify(data)});
+    if((await r.text()).trim()!=="ok")throw 0;
+    box.textContent="✅ درجتك اتبعتت للمستر.";
+  }catch{
+    box.textContent="⚠️ الدرجة متبعتتش. اتأكد من النت وحاول تاني. ";
+    const b=el("button","إعادة الإرسال","btn");b.onclick=()=>send(data);box.append(b);
+  }
+}
 function show(){
   const ex=EXAMS[0];
   if(!ex){$("title").textContent="الامتحان ده مش موجود.";return}
   $("title").textContent=ex.title;
-  let done=0,right=0;
+  let done=0,right=0,student="";const wrong=[];
+  $("start").hidden=false;
+  $("start").onsubmit=e=>{e.preventDefault();student=$("name").value.trim();if(student.length<5){$("name").value="";return}
+    $("start").hidden=true;$("list").hidden=false;$("score").hidden=false};
   const status=()=>{$("score").textContent=done<ex.questions.length?`حليت ${done} من ${ex.questions.length}`:`خلصت! درجتك ${right} من ${ex.questions.length}`};
   ex.questions.forEach((x,n)=>{
     const card=el("section","","q");card.append(el("h3",(n+1)+". "+x.q));
@@ -90,13 +110,14 @@ function show(){
       b.onclick=()=>{
         buttons.forEach(k=>k.disabled=true);
         buttons[x.a].classList.add("ok");
-        if(i===x.a)right++;else b.classList.add("no");
+        if(i===x.a)right++;else{b.classList.add("no");wrong.push(`سؤال ${n+1} (اختار: ${t})`)}
         done++;status();
+        if(done===ex.questions.length)send({name:student,exam:ex.title,score:right,total:ex.questions.length,wrong:wrong.join(" ، ")||"مفيش"});
       };
       return b});
     card.append(...buttons);$("list").append(card);
   });
-  $("score").hidden=false;status();
+  status();
 }
 const sc=document.createElement("script");sc.src="exam"+(id||0)+".js?v="+Date.now();sc.onload=sc.onerror=show;document.head.append(sc);
 </script>
