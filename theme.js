@@ -33,7 +33,7 @@
   .tw-web{top:0;left:0;width:260px;opacity:.45}
   .tw-drop{top:0;display:flex;flex-direction:column;align-items:center;animation:tw-drop var(--t) ease-in-out infinite alternate}
   .tw-drop i{width:2px;height:var(--h);background:#ffffff80}
-  .tw-drop svg{width:44px;margin-top:-6px;filter:drop-shadow(0 0 6px #e81c2e)}
+  .tw-drop svg{width:52px;margin-top:-6px;filter:drop-shadow(0 0 6px #e81c2e)}
   @keyframes tw-drop{from{translate:0 -45px}to{translate:0 10px}}
   @media(prefers-reduced-motion:reduce){.tw-drop{animation:none}}
   </style>`);
@@ -43,12 +43,11 @@
   for (let a = 0; a <= 90; a += 15) web += `M0 0L${200*Math.cos(a*Math.PI/180)} ${200*Math.sin(a*Math.PI/180)}`;
   for (let d = 40; d <= 200; d += 40) web += `M${d} 0A${d} ${d} 0 0 1 0 ${d}`;
   header.insertAdjacentHTML('beforeend', `<svg class="tw tw-web" viewBox="0 0 200 200" aria-hidden="true"><path d="${web}" fill="none" stroke="#e81c2e"/></svg>`);
-  const spiders = document.querySelector('.box') ? [['π','4%',18,'5s']] : [['π','5%',110,'4s'],['√','47%',55,'6s'],['∑','93%',150,'5s']];
+  const spiders = document.querySelector('.box') ? [['π','4%',18,'5s']] : [['π','5%',110,'4s'],['√','28%',55,'6s'],['∑','93%',150,'5s']];
   const legs = 'M22 26L8 18 3 26M22 31L6 31 2 42M23 36L10 43 9 54M38 26L52 18 57 26M38 31L54 31 58 42M37 36L50 43 51 54';
   for (const [s, x, h, t] of spiders) header.insertAdjacentHTML('beforeend',
     `<div class="tw tw-drop" aria-hidden="true" style="left:${x};--h:${h}px;--t:${t}"><i></i><svg viewBox="0 0 60 60">
-    <path d="${legs}" fill="none" stroke="#e81c2e" stroke-width="3"/><circle cx="30" cy="32" r="14" fill="#000" stroke="#e81c2e" stroke-width="2"/>
-    <text x="30" y="38" text-anchor="middle" font-size="18" fill="#fff">${s}</text></svg></div>`);
+    <path d="${legs}" fill="none" stroke="#e81c2e" stroke-width="3"/><g transform="translate(14.6 15.2) scale(.06)"><path d="M256 30L476 140V422L256 530L36 422V140Z" fill="#0b0b0e" stroke="#e81c2e" stroke-width="30"/><path fill="#fff" d="M122 205L160 167H193V253H368L400 278L368 302H193V395H122ZM210 167H352L385 191L352 216H210ZM210 340H352L385 364L352 388H210Z"/></g></svg></div>`);
 })();
 
 /* طبقة iOS: كبسولات زجاجية سايحة وانتقالات مرنة */
@@ -86,4 +85,16 @@
   @keyframes pop{from{opacity:0;transform:translateY(30px) scale(.9)}}
   @media(prefers-reduced-motion:reduce){.card,.step,.q,#result,#start,.art span{animation:none}::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}}
   </style>`);
+})();
+
+/* اللوجو السداسي بدل π */
+(() => {
+  const logo = document.querySelector('.logo');
+  if (!logo) return;
+  logo.innerHTML = `<svg viewBox="0 0 512 562" width="44" height="48" aria-hidden="true">
+    <path d="M260 0V40M260 520V562" stroke="#e81c2e" stroke-width="16"/>
+    <path d="M256 30L476 140V422L256 530L36 422V140Z" fill="#0b0b0e" stroke="#e81c2e" stroke-width="18"/>
+    <path d="M256 58L453 153V408L256 503L60 408V153Z" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="7"/>
+    <path fill="#fff" d="M122 205L160 167H193V253H368L400 278L368 302H193V395H122ZM210 167H352L385 191L352 216H210ZM210 340H352L385 364L352 388H210Z"/></svg>`;
+  document.head.insertAdjacentHTML('beforeend', `<style>.logo{background:none!important;box-shadow:none!important;border:0!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;width:44px;height:48px;filter:drop-shadow(0 4px 10px #e81c2e99)}</style>`);
 })();
