@@ -124,3 +124,20 @@ document.head.insertAdjacentHTML('beforeend', `<style>
     .tw-drop[style*="left:28%"]{left:calc(50% - 20px)!important}
     .tw-drop[style*="left:93%"]{right:6px}}
 </style>`);
+
+/* معادلات حمرا منورة ومتحركة في الهيدر */
+(() => {
+  const t = [['a² + b² = c²',20,45],['x = (−b ± √Δ) / 2a',220,100],['sin²θ + cos²θ = 1',40,170],['∫ x dx = x²/2 + C',250,235],
+    ['(a+b)² = a²+2ab+b²',20,300],['y = mx + b',290,355],['A = π r²',120,400]]
+    .map(([s,x,y]) => `<text x="${x}" y="${y}">${s}</text>`).join('');
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="420" height="420" font-family="serif" font-size="19">
+  <filter id="g" x="-30%" y="-80%" width="160%" height="260%"><feGaussianBlur stdDeviation="3.5"/></filter>
+  <g fill="#ff1f33" filter="url(#g)">${t}</g><g fill="#ff5563">${t}</g></svg>`;
+  document.head.insertAdjacentHTML('beforeend', `<style>
+  header::before{content:"";position:absolute;left:0;right:0;top:-420px;bottom:0;pointer-events:none;opacity:.5;
+    background:url("data:image/svg+xml,${encodeURIComponent(svg)}");animation:eq-move 30s linear infinite,eq-glow 4s ease-in-out infinite alternate}
+  @keyframes eq-move{to{transform:translateY(420px)}}
+  @keyframes eq-glow{from{opacity:.3}to{opacity:.65}}
+  @media(prefers-reduced-motion:reduce){header::before{animation:none}}
+  </style>`);
+})();
