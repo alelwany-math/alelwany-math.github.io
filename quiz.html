@@ -93,13 +93,17 @@ h2::after{content:"";display:block;width:60px;height:5px;border-radius:9px;backg
 .timebar span{display:block;height:8px;border-radius:9px;background:#ffffff2e;overflow:hidden;margin-top:6px}
 .timebar i{display:block;height:100%;background:#ffb020}
 .timebar.low i{background:#dc2626}
+.answer{width:100%;font:inherit;padding:12px 16px;margin-top:10px;border:2px solid #d5d9e4;border-radius:12px}
 [hidden]{display:none!important}
 nav{flex-wrap:wrap}
 .owner{display:inline-block;margin-inline-start:28px;color:#fff;font-size:20px;font-weight:800;white-space:nowrap}
+.wa{display:inline-flex;align-items:center;gap:8px;color:#fff;text-decoration:none;font-weight:800;white-space:nowrap}
+.wa i{display:grid;place-items:center;width:34px;height:34px;border-radius:9px;background:#25d366}
+.wa img{filter:brightness(0) invert(1)}
 </style>
 </head>
 <body>
-<header><div class="wrap"><nav><span class="logo">π</span><a href="./" style="color:#fff;text-decoration:none">العلواني في الرياضيات</a><span class="owner">أ. أحمد علواني</span></nav></div></header>
+<header><div class="wrap"><nav><span class="logo">π</span><a href="./" style="color:#fff;text-decoration:none">العلواني في الرياضيات</a><span class="owner">أ. أحمد علواني</span><a class="wa" href="https://wa.me/201010682378" target="_blank" rel="noopener" aria-label="كلمنا على واتساب"><i><img src="https://cdn.jsdelivr.net/npm/simple-icons@13/icons/whatsapp.svg" alt="واتساب" width="22" height="22"></i><bdi dir="ltr">01010682378</bdi></a></nav></div></header>
 <main class="box"><h2 id="title">جاري التحميل...</h2><form id="start" hidden><input id="name" required maxlength="60" placeholder="اكتب اسمك الثلاثي" aria-label="اسم الطالب"><p id="nameError" role="alert" hidden style="color:#dc2626;margin-bottom:12px">لا، كمّل اسمك. اكتب اسمك الثلاثي.</p><p style="margin-bottom:12px">كل سؤال له وقت، ولما يخلص هيتنقل للي بعده ومش هتقدر ترجعله.</p><button class="btn">ابدأ الامتحان</button></form><div id="result" role="status" hidden></div><div id="sent" hidden></div><div id="list" hidden></div><div id="score" hidden></div></main>
 <script>
 const RESULTS_URL="https://script.google.com/macros/s/AKfycbw8ebH459JC-gmGkWMN7k_MPyCPIb0XCn3UVDrnLPULxBEAEIBDTgQ31Q9bkfFeGlvH/exec";
@@ -145,7 +149,15 @@ function show(){
   ex.questions.forEach((x,n)=>{
     const card=el("section","","q");card.append(el("h3",(n+1)+". "+x.q));
     if(x.m){const m=el("div",x.m,"m");card.append(m)}
-    const buttons=x.o.map((t,i)=>{
+    let field=null;
+    if(x.type==="short"||x.type==="essay"){
+      field=el(x.type==="essay"?"textarea":"input","","answer");
+      field.placeholder=x.type==="essay"?"اكتب إجابتك هنا":"اكتب الناتج";
+      field.setAttribute("aria-label",field.placeholder);
+      if(x.type==="essay"){field.rows=6;field.maxLength=1500}else field.maxLength=50;
+      field.oninput=()=>{if(Date.now()>=deadline)return;picks[n]=field.value.trim()||undefined;$("score").hidden=true};
+    }
+    const buttons=(x.o||[]).map((t,i)=>{
       const b=el("button");b.type="button";const span=el("bdi",t);if(!/[\u0600-\u06FF]/.test(t))span.dir="ltr";b.append(span);
       b.setAttribute("aria-pressed","false");
       b.onclick=()=>{
@@ -155,10 +167,11 @@ function show(){
         $("score").hidden=true;
       };
       return b});
-    card.append(...buttons);$("list").append(card);cards.push({card,buttons});
+    card.append(...(field?[field]:buttons));$("list").append(card);cards.push({card,buttons,field});
   });
   // وقت كل سؤال بالثواني (تقدر تغيره لكل امتحان بإضافة time في ملف الامتحان)
   const seconds=ex.time||60;
+  const limit=n=>ex.questions[n].time||(ex.questions[n].type==="essay"?180:seconds);
   let cur=0,deadline=0,timer=0;
   const bar=el("div","","timebar"),label=el("div"),fill=el("i"),track=el("span");track.append(fill);bar.append(label,track);
   const next=el("button","","btn submit");next.type="button";
@@ -166,38 +179,49 @@ function show(){
   function tick(){
     const left=Math.max(0,deadline-Date.now()),s=Math.ceil(left/1000);
     label.textContent=`السؤال ${cur+1} من ${cards.length} | ⏱ ${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}`;
-    fill.style.width=left/(seconds*10)+"%";bar.classList.toggle("low",s<=10);
+    fill.style.width=left/(limit(cur)*10)+"%";bar.classList.toggle("low",s<=10);
     if(!left)advance();
   }
   function open(n){
     cur=n;cards.forEach((c,j)=>c.card.hidden=j!==n);
     next.textContent=n<cards.length-1?"التالي":"تسليم الامتحان";
-    $("score").hidden=true;deadline=Date.now()+seconds*1000;tick();
+    $("score").hidden=true;deadline=Date.now()+limit(n)*1000;tick();
     bar.scrollIntoView({block:"start"});
   }
   function advance(){if(cur<cards.length-1)open(cur+1);else finish()}
   function begin(){open(0);timer=setInterval(tick,250)}
   next.onclick=()=>{
-    if(picks[cur]===undefined){$("score").hidden=false;$("score").textContent="اختار إجابة الأول";return}
+    if(picks[cur]===undefined){$("score").hidden=false;$("score").textContent="جاوب السؤال الأول";return}
     advance();
   };
   function finish(){
     clearInterval(timer);next.remove();bar.remove();cards.forEach(c=>c.card.hidden=false);$("score").hidden=false;
-    let right=0;const wrong=[];
+    // بيوحد الأرقام العربي والإنجليزي ويشيل المسافات والفواصل
+    const norm=v=>String(v).replace(/[٠-٩]/g,c=>"٠١٢٣٤٥٦٧٨٩".indexOf(c)).replace(/[\s,،٬]/g,"");
+    let right=0,total=0;const wrong=[],essays=[];
     ex.questions.forEach((x,n)=>{
-      const {card,buttons}=cards[n],i=picks[n],good=i===x.a;
-      buttons.forEach(k=>{k.disabled=true;k.classList.remove("pick")});
-      buttons[x.a].classList.add("ok");
-      if(good)right++;else{if(i!==undefined)buttons[i].classList.add("no");wrong.push(`سؤال ${n+1} (${i===undefined?"الوقت خلص":"اختار: "+x.o[i]})`)}
+      const {card,buttons,field}=cards[n],i=picks[n];
+      if(field)field.disabled=true;
+      if(x.type==="essay"){
+        essays.push(`سؤال ${n+1}: ${i===undefined?"مجاوبش":i}`);
+        const review=el("div","","review");review.append(el("b","📝 المستر هيصحح السؤال ده"));
+        if(x.s){review.append(el("b","طريقة الحل:"));x.s.split("\n").forEach(t=>review.append(line(t)))}
+        card.append(review);return;
+      }
+      total++;
+      const good=x.type==="short"?i!==undefined&&norm(i)===norm(x.a):i===x.a;
+      const mine=i===undefined?"":x.type==="short"?i:x.o[i], correct=x.type==="short"?String(x.a):x.o[x.a];
+      if(!field){buttons.forEach(k=>{k.disabled=true;k.classList.remove("pick")});buttons[x.a].classList.add("ok")}
+      if(good)right++;else{if(!field&&i!==undefined)buttons[i].classList.add("no");wrong.push(`سؤال ${n+1} (${i===undefined?"الوقت خلص":"اختار: "+mine})`)}
       const review=el("div","","review "+(good?"good":"bad"));
       review.append(el("b",good?"✅ إجابتك صح":"❌ إجابتك غلط"));
-      if(!good){review.append(line(i===undefined?"مجاوبتش، الوقت خلص":"إجابتك: "+x.o[i]),line("الإجابة الصح: "+x.o[x.a]))}
+      if(!good){review.append(line(i===undefined?"مجاوبتش، الوقت خلص":"إجابتك: "+mine),line("الإجابة الصح: "+correct))}
       if(x.s){review.append(el("b","طريقة الحل:"));x.s.split("\n").forEach(t=>review.append(line(t)))}
       card.append(review);
     });
-    $("score").textContent=`خلصت! درجتك ${right} من ${ex.questions.length}`;
-    showResult(right,ex.questions.length);
-    send({name:student,exam:ex.title,score:right,total:ex.questions.length,wrong:wrong.join(" ، ")||"مفيش"});
+    $("score").textContent=total?`خلصت! درجتك ${right} من ${total}`+(essays.length?" (المقالي لسه هيتصحح)":""):"خلصت! إجاباتك هتتبعت للمستر";
+    if(total)showResult(right,total);
+    send({name:student,exam:ex.title,score:right,total,wrong:wrong.join(" ، ")||"مفيش",essay:essays.join("\n")});
   };
 }
 const sc=document.createElement("script");sc.src="exam"+(id||0)+".js?v="+Date.now();sc.onload=sc.onerror=show;document.head.append(sc);
