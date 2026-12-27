@@ -83,10 +83,12 @@ h2::after{content:"";display:block;width:60px;height:5px;border-radius:9px;backg
 @keyframes spin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.q{animation:none}}
 [hidden]{display:none!important}
+nav{flex-wrap:wrap}
+.owner{display:inline-block;margin-inline-start:28px;color:#fff;font-size:20px;font-weight:800;white-space:nowrap}
 </style>
 </head>
 <body>
-<header><div class="wrap"><nav><span class="logo">π</span><a href="./" style="color:#fff;text-decoration:none">العلواني في الرياضيات</a></nav></div></header>
+<header><div class="wrap"><nav><span class="logo">π</span><a href="./" style="color:#fff;text-decoration:none">العلواني في الرياضيات</a><span class="owner">أ. أحمد علواني</span></nav></div></header>
 <main class="box"><h2 id="title">جاري التحميل...</h2><form id="start" hidden><input id="name" required maxlength="60" placeholder="اكتب اسمك الثلاثي" aria-label="اسم الطالب"><p id="nameError" role="alert" hidden style="color:#dc2626;margin-bottom:12px">لا، كمّل اسمك. اكتب اسمك الثلاثي.</p><button class="btn">ابدأ الامتحان</button></form><div id="list" hidden></div><div id="result" role="status" hidden></div><div id="sent" hidden></div><div id="score" hidden></div></main>
 <script>
 const RESULTS_URL="https://script.google.com/macros/s/AKfycbw8ebH459JC-gmGkWMN7k_MPyCPIb0XCn3UVDrnLPULxBEAEIBDTgQ31Q9bkfFeGlvH/exec";
