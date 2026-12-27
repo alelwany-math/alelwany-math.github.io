@@ -98,3 +98,17 @@
     <path fill="#fff" d="M122 205L160 167H193V253H368L400 278L368 302H193V395H122ZM210 167H352L385 191L352 216H210ZM210 340H352L385 364L352 388H210Z"/></svg>`;
   document.head.insertAdjacentHTML('beforeend', `<style>.logo{background:none!important;box-shadow:none!important;border:0!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;width:44px;height:48px;filter:drop-shadow(0 4px 10px #e81c2e99)}</style>`);
 })();
+
+/* إصلاح المربعات وتخفيف الحركة */
+document.head.insertAdjacentHTML('beforeend', `<style>
+  .steps{margin-top:28px}
+  *{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+  ::view-transition-old(root){animation:vt-out .15s ease both}
+  ::view-transition-new(root){animation:vt-in .25s ease both}
+  @keyframes vt-out{to{opacity:0}}
+  @keyframes vt-in{from{opacity:0}}
+  .card,.step,.q,#result,#start{animation:pop .3s ease-out backwards}
+  @keyframes pop{from{opacity:0;transform:translateY(10px)}}
+  .art span{animation:f 7s ease-in-out infinite}
+  @media(prefers-reduced-motion:reduce){.card,.step,.q,#result,#start,.art span{animation:none}}
+</style>`);
