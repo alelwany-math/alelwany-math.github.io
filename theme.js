@@ -8,7 +8,7 @@
   :root{--navy:#0b0b0e;--gold:#e81c2e;--bg:#0b0b0e;--ink:#f4f4f6;--muted:#b9b9c2}
   body{background:url("data:image/svg+xml,${encodeURIComponent(chalk)}") var(--bg);color:var(--ink)}
   header{position:relative;overflow:hidden;border-bottom:6px solid var(--gold);
-    background:radial-gradient(#e81c2e55 1.5px,transparent 2px) 0 0/10px 10px,linear-gradient(115deg,#0b0b0e 55%,#4a0710)}
+    background:linear-gradient(115deg,#0b0b0e 55%,#4a0710)}
   header>.wrap{position:relative;z-index:1}
   footer{border-top:3px solid var(--gold)}
   h1{text-shadow:-3px 0 var(--gold),3px 3px 0 #000}
@@ -131,13 +131,14 @@ document.head.insertAdjacentHTML('beforeend', `<style>
     ['(a+b)² = a²+2ab+b²',20,300],['y = mx + b',290,355],['A = π r²',120,400]]
     .map(([s,x,y]) => `<text x="${x}" y="${y}">${s}</text>`).join('');
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="420" height="420" font-family="serif" font-size="19">
-  <filter id="g" x="-30%" y="-80%" width="160%" height="260%"><feGaussianBlur stdDeviation="3.5"/></filter>
-  <g fill="#ff1f33" filter="url(#g)">${t}</g><g fill="#ff5563">${t}</g></svg>`;
+  <filter id="g" x="-30%" y="-100%" width="160%" height="300%"><feGaussianBlur stdDeviation="3"/></filter>
+  <filter id="w" x="-40%" y="-150%" width="180%" height="400%"><feGaussianBlur stdDeviation="8"/></filter>
+  <g fill="#ff0019" filter="url(#w)">${t}${t}</g><g fill="#ff1f33" filter="url(#g)">${t}${t}</g><g fill="#ff6b76">${t}</g></svg>`;
   document.head.insertAdjacentHTML('beforeend', `<style>
-  header::before{content:"";position:absolute;left:0;right:0;top:-420px;bottom:0;pointer-events:none;opacity:.5;
-    background:url("data:image/svg+xml,${encodeURIComponent(svg)}");animation:eq-move 30s linear infinite,eq-glow 4s ease-in-out infinite alternate}
+  header::before{content:"";position:absolute;left:0;right:0;top:-420px;bottom:0;pointer-events:none;opacity:.75;
+    background:url("data:image/svg+xml,${encodeURIComponent(svg)}");animation:eq-move 30s linear infinite,eq-glow 2.5s ease-in-out infinite alternate}
   @keyframes eq-move{to{transform:translateY(420px)}}
-  @keyframes eq-glow{from{opacity:.3}to{opacity:.65}}
+  @keyframes eq-glow{from{opacity:.45}to{opacity:.95}}
   @media(prefers-reduced-motion:reduce){header::before{animation:none}}
   </style>`);
 })();
