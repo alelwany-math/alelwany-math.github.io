@@ -362,7 +362,8 @@ function show(){
       const full={left:x,top:y,width:Math.max(o.right,n.right)+6-x,height:Math.max(o.bottom,n.bottom)+6-y};
       const cs=getComputedStyle(wa), pill=el("div",wa.textContent);
       pill.setAttribute("aria-hidden","true");
-      pill.style.cssText=`position:absolute;z-index:98;display:grid;place-items:center;overflow:hidden;white-space:nowrap;pointer-events:none;background:#0a0406;color:#fff;border-radius:999px;font-family:${cs.fontFamily};font-size:${cs.fontSize};font-weight:800`;
+      pill.style.cssText=`position:absolute;z-index:98;display:grid;place-items:center;overflow:hidden;white-space:nowrap;pointer-events:none;background:linear-gradient(160deg,#ffffff4d,#ffffff0f 48%,#e81c2e40);color:#fff;border-radius:999px;font-family:${cs.fontFamily};font-size:${cs.fontSize};font-weight:800`;
+      for(const p of ["backdrop-filter","-webkit-backdrop-filter"])pill.style.setProperty(p,"blur(14px) saturate(1.8)","important");
       document.body.append(pill);wa.style.visibility="hidden";
       // حركة زنبركية: بتعدي المقاس حاجة بسيطة وتستقر بنعومة
       const spring=(t,z,w)=>{const d=w*Math.sqrt(1-z*z);return 1-Math.exp(-z*w*t)*(Math.cos(d*t)+z*w/d*Math.sin(d*t))};
@@ -378,9 +379,11 @@ function show(){
           left:mix(o.left,full.left)+scrollX+"px",top:mix(o.top,full.top)+scrollY+"px",
           width:mix(o.width,full.width)+"px",height:mix(o.height,full.height)+"px",
           fontSize:parseFloat(cs.fontSize)*(1+.3*p)+"px",
-          boxShadow:`0 0 0 ${(2*g).toFixed(1)}px #ff1f33, 0 0 ${r(14)} ${r(4)} #ff1f33, 0 0 ${r(36)} ${r(8)} #ff0033aa, 0 0 ${r(64)} ${r(10)} #b3001b80, inset 0 0 ${r(14)} #ff1f33aa`,
+          boxShadow:`0 0 0 ${(2*g).toFixed(1)}px #ff1f33, 0 0 ${r(14)} ${r(4)} #ff1f33, 0 0 ${r(36)} ${r(8)} #ff0033aa, 0 0 ${r(64)} ${r(10)} #b3001b80, inset 0 1px 2px #ffffffd0, inset 0 -8px 16px #ff1f3366, inset 0 0 0 1px #ffffff55`,
           textShadow:`0 0 ${r(10)} #ff1f33`});
       }
+      // الرقم بيختفي تحت الزجاج علشان ما يبانش من وراه
+      if(phone!==wa)phone.animate([{opacity:1},{opacity:0,offset:.1},{opacity:0,offset:.75},{opacity:1,offset:.9},{opacity:1}],{duration:time});
       pill.animate(keys,{duration:time,easing:"linear",fill:"forwards"}).onfinish=()=>{pill.remove();wa.style.visibility="";setTimeout(()=>{icon.style.visibility="";done()},250)};
     },2550);
   }
