@@ -232,17 +232,17 @@ document.head.insertAdjacentHTML('beforeend', `<style>
         net += `M${f(on(0, k))}`;
         for (let i = 0; i < n; i++) { const a = on(i, k), b = on(i + 1, k); net += `Q${f([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2 - 14 * k])} ${f(b)}`; }
       }
-      ghost.insertAdjacentHTML('beforeend', `<svg width="${w}" height="${H}" style="position:absolute;left:0;bottom:calc(100% - 12px);overflow:visible;transform-origin:50% 0;filter:drop-shadow(0 0 4px #fff)"><path d="${net}" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/></svg>`);
+      ghost.insertAdjacentHTML('beforeend', `<svg width="${w}" height="${H}" style="position:absolute;left:0;bottom:calc(100% - 12px);overflow:visible;transform-origin:50% 0 "><path d="${net}" fill="none" stroke="#e81c2e" stroke-width="1.8" stroke-linecap="round"/></svg>`);
       document.body.append(ghost);
       // الأول الشبكة تترمي على السؤال، وبعدين تسحبه
-      ghost.lastElementChild.animate([{ clipPath: 'inset(-900px 0 100% 0)' }, { clipPath: 'inset(-900px 0 -20px 0)' }], { duration: 240, easing: 'ease-in', fill: 'backwards' });
-      ghost.animate([{ translate: '0 0' }, { translate: '0 0', offset: .34 }, { translate: '0 16px', offset: .5 }, { translate: '0 -100vh' }], { duration: 750, easing: 'ease-in', fill: 'forwards' })
+      ghost.lastElementChild.animate([{ clipPath: 'inset(-900px 0 100% 0)' }, { clipPath: 'inset(-900px 0 -20px 0)' }], { duration: 140, easing: 'ease-in', fill: 'backwards' });
+      ghost.animate([{ translate: '0 0' }, { translate: '0 0', offset: .34 }, { translate: '0 16px', offset: .5 }, { translate: '0 -100vh' }], { duration: 460, easing: 'ease-in', fill: 'forwards' })
         .onfinish = () => ghost.remove();
     }
     now.animate([
       { transform: 'translateY(-70px) rotate(-4deg)', opacity: 0 },
       { transform: 'translateY(8px) rotate(2.5deg)', opacity: 1, offset: .55 },
       { transform: 'translateY(-3px) rotate(-1deg)', offset: .78 },
-      { transform: 'none' }], { duration: 600, delay: old ? 560 : 0, easing: 'ease-out', fill: 'backwards' });
+      { transform: 'none' }], { duration: 420, delay: old ? 300 : 0, easing: 'ease-out', fill: 'backwards' });
   }).observe(list, { subtree: true, attributes: true, attributeFilter: ['hidden'] });
 })();
