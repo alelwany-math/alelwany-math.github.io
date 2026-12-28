@@ -143,7 +143,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   </style>`);
 })();
 
-/* انتقالات العنكبوت: شبكة بين الصفحتين، عد تنازلي، وسؤال متعلق بخيط */
+/* انتقالات العنكبوت: شبكة عند البداية، عد تنازلي، وسؤال متعلق بخيط */
 (() => {
   if (matchMedia('(prefers-reduced-motion:reduce)').matches) return;
   const make = (css, html = '') => {
@@ -160,32 +160,24 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   for (let r = 60; r < 720; r += 75) { web += `M${pt(0, r)}`; for (let i = 0; i < 16; i++) web += `Q${pt(i + .5, r * .85)} ${pt(i + 1, r)}`; }
   const webCover = () => make(full + 'background:#0b0b0e',
     `<svg viewBox="0 0 1000 1000" preserveAspectRatio="xMidYMid slice" width="100%" height="100%"><path d="${web}" fill="none" stroke="#ff1f33" stroke-width="3" style="filter:drop-shadow(0 0 6px #ff1f33)"/></svg>`);
-  let leaving = false;
-  document.addEventListener('click', e => {
-    const a = e.target.closest('a[href^="quiz.html"]');
-    if (!a || leaving || e.ctrlKey || e.metaKey || e.shiftKey) return;
-    e.preventDefault(); leaving = true;
-    const at = `${e.clientX || innerWidth / 2}px ${e.clientY || innerHeight / 2}px`;
-    const cover = webCover();
-    cover.animate([{ clipPath: `circle(0 at ${at})` }, { clipPath: `circle(150% at ${at})` }], { duration: 450, easing: 'ease-in', fill: 'forwards' })
-      .onfinish = () => { try { sessionStorage.setItem('web', '1'); } catch {} location.href = a.href; };
-  });
-  addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
-
   const form = document.getElementById('start');
   if (!form) return;
-  let came = false;
-  try { came = sessionStorage.getItem('web') === '1'; sessionStorage.removeItem('web'); } catch {}
-  if (came) {
-    const cover = webCover(); let t0;
-    const step = t => {
-      t0 ??= t; const p = Math.min(1, (t - t0) / 500), r = p * p * 110;
-      const m = `radial-gradient(circle,transparent ${r}vmax,#000 ${r + 1}vmax)`;
-      cover.style.maskImage = m; cover.style.webkitMaskImage = m;
-      p < 1 ? requestAnimationFrame(step) : cover.remove();
-    };
-    requestAnimationFrame(step);
-  }
+  // الشبكة تتفرد من زرار «ابدأ الامتحان» وبعدين تتفتح من النص
+  const spin = (from, under) => {
+    const at = `${from.left + from.width / 2}px ${from.top + from.height / 2}px`;
+    const cover = webCover(); cover.style.zIndex = 202;
+    cover.animate([{ clipPath: `circle(0 at ${at})` }, { clipPath: `circle(150% at ${at})` }], { duration: 500, easing: 'ease-in', fill: 'forwards' })
+      .onfinish = () => {
+        under(); let t0;
+        const step = t => {
+          t0 ??= t; const p = Math.min(1, (t - t0) / 500), r = p * p * 110;
+          const m = `radial-gradient(circle,transparent ${r}vmax,#000 ${r + 1}vmax)`;
+          cover.style.maskImage = m; cover.style.webkitMaskImage = m;
+          p < 1 ? requestAnimationFrame(step) : cover.remove();
+        };
+        requestAnimationFrame(step);
+      };
+  };
 
   // ٢- العنكبوت بيعد 3، 2، 1 قبل ما وقت أول سؤال يبدأ
   let ready = false, counting = false;
@@ -194,10 +186,11 @@ document.head.insertAdjacentHTML('beforeend', `<style>
     e.preventDefault(); e.stopImmediatePropagation();
     if (counting) return;
     counting = true; document.activeElement?.blur();
+    spin(form.querySelector('button').getBoundingClientRect(), () => {
     const cover = make(full + 'background:#0b0b0ee6;overflow:hidden');
     const drop = make('position:fixed;z-index:201;left:50%;top:0;translate:-50% 0;display:flex;flex-direction:column;align-items:center',
       `<i style="width:2px;height:34vh;background:#ffffffaa"></i>
-       <svg viewBox="0 0 60 60" width="130"><path d="M22 26L8 18 3 26M22 31L6 31 2 42M23 36L10 43 9 54M38 26L52 18 57 26M38 31L54 31 58 42M37 36L50 43 51 54" fill="none" stroke="#e81c2e" stroke-width="3"/><circle cx="30" cy="31" r="13" fill="#0b0b0e" stroke="#e81c2e" stroke-width="2.5"/></svg>
+       <svg viewBox="16 16 28 30" width="84" style="margin-top:-4px;filter:drop-shadow(0 0 12px #ff1f33)"><g transform="translate(14.6 15.2) scale(.06)"><path d="M256 30L476 140V422L256 530L36 422V140Z" fill="#0b0b0e" stroke="#e81c2e" stroke-width="30"/><path fill="#fff" d="M122 205L160 167H193V253H368L400 278L368 302H193V395H122ZM210 167H352L385 191L352 216H210ZM210 340H352L385 364L352 388H210Z"/></g></svg>
        <b style="font:800 80px Cairo,sans-serif;color:#fff;text-shadow:0 0 18px #ff1f33,0 0 36px #ff1f33">3</b>`);
     const num = drop.querySelector('b');
     drop.animate([{ transform: 'translateY(-100%)' }, { transform: 'translateY(4%)', offset: .7 }, { transform: 'translateY(0)' }], { duration: 500, easing: 'ease-out' });
@@ -210,6 +203,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
         cover.remove(); drop.remove(); ready = true; form.requestSubmit();
       };
     }, 2100);
+    });
   }, true);
 
   // ٣- السؤال القديم يتسحب بخيط والجديد ينزل متعلق
@@ -227,15 +221,28 @@ document.head.insertAdjacentHTML('beforeend', `<style>
       ghost.querySelectorAll('input[type=file]').forEach(x => x.remove());
       ghost.style.cssText += `;position:fixed;left:${r.left}px;top:${r.top}px;width:${r.width}px;margin:0;z-index:50;pointer-events:none;animation:none`;
       ghost.setAttribute('aria-hidden', 'true');
-      ghost.insertAdjacentHTML('beforeend', '<i style="position:absolute;left:50%;bottom:100%;width:2px;height:100vh;background:#ffffffaa"></i>');
+      // شبكة سبايدر مان: خيوط من نقطة فوق بتتفرش على حرف المربع من غير ما تغطي الكلام
+      const w = r.width, H = 130, n = 8, top = 18;
+      const end = i => [w * (.06 + .88 * i / n), H - (i === 0 || i === n ? 0 : 3)];
+      const on = (i, k) => { const [x, y] = end(i); return [w / 2 + (x - w / 2) * k, top + (y - top) * k]; };
+      const f = v => v.map(c => c.toFixed(1)).join(' ');
+      let net = `M${w / 2} -900V${top}`;
+      for (let i = 0; i <= n; i++) net += `M${w / 2} ${top}L${f(end(i))}l${i < n / 2 ? -9 : 9} 9M${f(end(i))}l0 11`;
+      for (const k of [.28, .5, .72, .92]) {
+        net += `M${f(on(0, k))}`;
+        for (let i = 0; i < n; i++) { const a = on(i, k), b = on(i + 1, k); net += `Q${f([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2 - 14 * k])} ${f(b)}`; }
+      }
+      ghost.insertAdjacentHTML('beforeend', `<svg width="${w}" height="${H}" style="position:absolute;left:0;bottom:calc(100% - 12px);overflow:visible;transform-origin:50% 0;filter:drop-shadow(0 0 4px #fff)"><path d="${net}" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/></svg>`);
       document.body.append(ghost);
-      ghost.animate([{ translate: '0 0', opacity: 1 }, { translate: '0 24px', offset: .2 }, { translate: '0 -90vh', opacity: 0 }], { duration: 420, easing: 'ease-in', fill: 'forwards' })
+      // الأول الشبكة تترمي على السؤال، وبعدين تسحبه
+      ghost.lastElementChild.animate([{ clipPath: 'inset(-900px 0 100% 0)' }, { clipPath: 'inset(-900px 0 -20px 0)' }], { duration: 240, easing: 'ease-in', fill: 'backwards' });
+      ghost.animate([{ translate: '0 0' }, { translate: '0 0', offset: .34 }, { translate: '0 16px', offset: .5 }, { translate: '0 -100vh' }], { duration: 750, easing: 'ease-in', fill: 'forwards' })
         .onfinish = () => ghost.remove();
     }
     now.animate([
       { transform: 'translateY(-70px) rotate(-4deg)', opacity: 0 },
       { transform: 'translateY(8px) rotate(2.5deg)', opacity: 1, offset: .55 },
       { transform: 'translateY(-3px) rotate(-1deg)', offset: .78 },
-      { transform: 'none' }], { duration: 600, delay: old ? 140 : 0, easing: 'ease-out', fill: 'backwards' });
+      { transform: 'none' }], { duration: 600, delay: old ? 560 : 0, easing: 'ease-out', fill: 'backwards' });
   }).observe(list, { subtree: true, attributes: true, attributeFilter: ['hidden'] });
 })();
