@@ -8,7 +8,7 @@
   :root{--navy:#0b0b0e;--gold:#e81c2e;--bg:#0b0b0e;--ink:#f4f4f6;--muted:#b9b9c2}
   body{background:url("data:image/svg+xml,${encodeURIComponent(chalk)}") var(--bg);color:var(--ink)}
   header{position:relative;overflow:hidden;border-bottom:6px solid var(--gold);
-    background:linear-gradient(115deg,#0b0b0e 55%,#4a0710)}
+    background:#0b0b0e}
   header>.wrap{position:relative;z-index:1}
   footer{border-top:3px solid var(--gold)}
   h1{text-shadow:0 4px 14px #000c}
