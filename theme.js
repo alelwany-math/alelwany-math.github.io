@@ -20,7 +20,7 @@
   input,.answer,.filters button,.q button{background:#1d1d24;color:#fff;border-color:#55555f}
   .btn,.filters button[aria-pressed=true]{background:var(--gold)!important;color:#fff!important;border:2px solid #fff}
   .btn{border-radius:4px;box-shadow:4px 4px 0 #000}
-  .q button.pick{background:#4a0710;border-color:var(--gold)}
+  .q button.pick{background:linear-gradient(160deg,#ffffff70,#3b82f6b3 40%,#1d4ed8d9);box-shadow:inset 0 1px 2px #ffffffd0,inset 0 -8px 16px #93c5fd80,0 8px 22px #2563eb80!important}
   .q button.ok{background:#0f3d22;border-color:#22c55e}
   .q button.no{background:#4a0710;border-color:#ff5a66}
   .review.good{background:#0f3d22}.review.bad{background:#4a0710}
