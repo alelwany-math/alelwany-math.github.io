@@ -98,15 +98,14 @@ h2::after{content:"";display:block;width:60px;height:5px;border-radius:9px;backg
 .answer{width:100%;font:inherit;padding:12px 16px;margin-top:10px;border:2px solid #d5d9e4;border-radius:12px}
 .handin{margin-bottom:16px}
 .handin .submit{display:flex;align-items:center;justify-content:center;gap:12px;margin:0}
-.handin-icon{position:relative;width:24px;height:24px;transition:transform .6s cubic-bezier(.32,1.45,.5,1)}
-.handin-icon i{position:absolute;box-sizing:border-box;left:2px;top:10px;width:20px;height:3px;border:2px solid currentColor;border-radius:50%;transition:all .45s cubic-bezier(.32,1.45,.5,1)}
-.handin-icon i:nth-child(1){transform:translateY(-7px)}
-.handin-icon i:nth-child(3){transform:translateY(7px)}
-.open .handin-icon{transform:rotate(360deg)}
-.open .handin-icon i{left:0;top:7px;width:24px;height:10px;border-width:1.5px}
-.open .handin-icon i:nth-child(1){transform:rotate(0)}
-.open .handin-icon i:nth-child(2){transform:rotate(60deg)}
-.open .handin-icon i:nth-child(3){transform:rotate(-60deg)}
+.handin-icon{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:#fff;transition:transform .5s cubic-bezier(.32,1.45,.5,1)}
+.handin-icon svg,.flyer svg{grid-area:1/1;width:24px;height:24px;fill:none;stroke:#e81c2e;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+.handin-icon svg{transition:opacity .15s .15s}
+.handin-icon .plane,.open .handin-icon .paper{opacity:0}
+.open .handin-icon .plane{opacity:1;transform:scaleX(-1)}
+.open .handin-icon{transform:rotateY(360deg)}
+.flyer{position:fixed;z-index:99;width:36px;height:36px;display:grid;place-items:center;pointer-events:none}
+.flyer svg{fill:#fff;filter:drop-shadow(0 6px 8px #0008)}
 .handin-menu{display:grid;grid-template-rows:0fr;opacity:0;transform:translateY(-10px);transition:all .3s ease}
 .handin-menu>div{overflow:hidden;min-height:0;border-radius:24px;background:#e81c2e33}
 .handin-menu button{display:block;width:calc(100% - 24px);margin:12px;font:inherit;font-weight:800;cursor:pointer;padding:10px}
@@ -242,11 +241,27 @@ function show(){
   prev.style.cssText=next.style.cssText="flex:1;font:inherit;font-weight:800;cursor:pointer";nav.append(prev,next);
   // زرار التسليم بينبثق منه «متأكد» و«أكمل»
   const wrap=el("div","","handin"),menu=el("div","","handin-menu"),inner=el("div");
-  const icon=el("span","","handin-icon");icon.setAttribute("aria-hidden","true");icon.append(el("i"),el("i"),el("i"));
+  const icon=el("span","","handin-icon");icon.setAttribute("aria-hidden","true");
+  const svg=(cls,d)=>`<svg class="${cls}" viewBox="0 0 24 24">${d}</svg>`;
+  const plane='<path d="M2 11.5 22 3l-6 18-5-7z"/><path d="M11 14 22 3"/>';
+  icon.innerHTML=svg("paper",'<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4M9 11h7M9 14h7M9 17h4"/>')+svg("plane",plane);
+  const calm=matchMedia("(prefers-reduced-motion:reduce)").matches;
+  // طيارة ورق بتطير من الزرار: لفة صغيرة وترجع، أو تطير برا الشاشة وقت التسليم
+  function fly(away){
+    const r=icon.getBoundingClientRect(),p=el("div","","flyer");p.setAttribute("aria-hidden","true");
+    p.innerHTML=svg("",plane);p.style.left=r.left+"px";p.style.top=r.top+"px";document.body.append(p);
+    const at=(x,y,turn,size,o=1)=>({transform:`translate(${x}px,${y}px) scaleX(-1) rotate(${turn}deg) scale(${size})`,opacity:o});
+    const w=innerWidth,h=innerHeight;
+    const path=away
+      ?[at(0,0,0,1),at(40,-10,15,1.6),at(-w*.1,-h*.22,-5,2.6),at(w*.25-r.left,-h*.42,20,2.2),at(-r.left-90,-r.top-60,-10,1.2,0)]
+      :[at(0,0,0,1),at(-70,-60,-10,1.7),at(20,-130,-90,1.9),at(100,-70,-200,1.7),at(30,-30,-320,1.3),at(0,0,-360,1)];
+    icon.style.visibility="hidden";
+    p.animate(path,{duration:away?1100:1300,easing:"ease-in-out",fill:"forwards"}).onfinish=()=>{p.remove();icon.style.visibility=""};
+  }
   submit.append(icon);submit.setAttribute("aria-expanded","false");
   const yes=button("متأكد","btn"),more=button("أكمل","btn");
   inner.append(yes,more);menu.append(inner);menu.inert=true;wrap.append(submit,menu);
-  const toggle=on=>{wrap.classList.toggle("open",on);submit.setAttribute("aria-expanded",on);menu.inert=!on;
+  const toggle=on=>{wrap.classList.toggle("open",on);if(on&&!calm)setTimeout(()=>fly(false),250);submit.setAttribute("aria-expanded",on);menu.inert=!on;
     if(on)setTimeout(()=>menu.scrollIntoView({behavior:"smooth",block:"nearest"}),350)};
   $("list").append(nav,wrap);$("list").prepend(bar);
   // أقرب سؤال لسه فيه وقت بعد رقم معين
@@ -302,7 +317,11 @@ function show(){
   next.onclick=()=>go(cur+1);
   submit.onclick=()=>toggle(!wrap.classList.contains("open"));
   more.onclick=()=>toggle(false);
-  yes.onclick=()=>finish();
+  yes.onclick=()=>{
+    if(calm){finish();return}
+    yes.disabled=more.disabled=submit.disabled=true;
+    document.querySelectorAll(".flyer").forEach(f=>f.remove());fly(true);setTimeout(finish,1000);
+  };
   async function finish(){
     if(!bar.isConnected)return;unlock();cards.forEach(c=>c.note&&c.note.remove());clearInterval(timer);nav.remove();wrap.remove();bar.remove();cards.forEach(c=>c.card.hidden=false);$("score").hidden=false;
     cards.forEach(c=>{if(c.field){c.field.disabled=true;const f=c.card.querySelector("input[type=file]");if(f){f.disabled=true;f.parentNode.hidden=true}}});
