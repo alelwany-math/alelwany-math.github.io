@@ -11,8 +11,8 @@
     background:linear-gradient(115deg,#0b0b0e 55%,#4a0710)}
   header>.wrap{position:relative;z-index:1}
   footer{border-top:3px solid var(--gold)}
-  h1{text-shadow:-3px 0 var(--gold),3px 3px 0 #000}
-  h1 span{color:var(--gold);text-shadow:2px 2px 0 #fff}
+  h1{text-shadow:0 4px 14px #000c}
+  h1 span{color:#ff2b3d}
   h2::after{transform:skewX(-30deg)}
   .card,.step,.q,#start,#sent,#result,.empty{background:#141419e6;color:var(--ink);border:2px solid #fff;border-radius:6px;box-shadow:7px 7px 0 var(--gold)}
   .card:hover,.card:active{translate:-2px -4px;box-shadow:10px 11px 0 var(--gold)}
