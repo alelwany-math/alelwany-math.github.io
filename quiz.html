@@ -355,9 +355,16 @@ function show(){
     p.animate(keys,{duration:2900,easing:"cubic-bezier(.37,0,.63,1)",fill:"forwards"}).onfinish=()=>p.remove();
     // اسم المستر يكبر فجأة، يبلع الطيارة، ويرجع
     setTimeout(()=>{
-      wa.animate([{scale:1,boxShadow:"0 0 0 0 #ffffff00"},{scale:1.45,boxShadow:"0 0 34px 10px #ffffff99",offset:.35},
-        {scale:1.4,boxShadow:"0 0 26px 8px #e81c2ecc",offset:.55},{scale:.93,offset:.8},{scale:1,boxShadow:"0 0 0 0 #ffffff00"}],
-        {duration:1000,easing:"cubic-bezier(.3,.7,.4,1)"}).onfinish=()=>setTimeout(()=>{icon.style.visibility="";done()},250);
+      // هالة جيمنج: أحمر نيون بتنفجر وترعش وبعدين تهدى
+      const glow=(a,b,c,ring)=>`0 0 0 ${ring}px #ff1f33, 0 0 ${a}px ${a/4}px #ff1f33, 0 0 ${b}px ${b/4}px #ff0033cc, 0 0 ${c}px ${c/5}px #b3001b99, inset 0 0 ${a}px #ff4d5e`;
+      wa.animate([
+        {scale:1,boxShadow:glow(0,0,0,0),textShadow:"0 0 0 #ff1f33"},
+        {scale:1.45,boxShadow:glow(18,45,80,3),textShadow:"0 0 14px #ff1f33",offset:.25},
+        {scale:1.38,boxShadow:glow(8,22,40,2),textShadow:"0 0 6px #ff1f33",offset:.4},
+        {scale:1.42,boxShadow:glow(20,50,90,3),textShadow:"0 0 16px #ff1f33",offset:.55},
+        {scale:.95,boxShadow:glow(10,28,50,2),textShadow:"0 0 8px #ff1f33",offset:.78},
+        {scale:1,boxShadow:glow(0,0,0,0),textShadow:"0 0 0 #ff1f33"}],
+        {duration:1400,easing:"ease-out"}).onfinish=()=>setTimeout(()=>{icon.style.visibility="";done()},250);
     },2550);
   }
   yes.onclick=()=>{
