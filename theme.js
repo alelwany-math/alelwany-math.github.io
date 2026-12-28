@@ -142,3 +142,100 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   @media(prefers-reduced-motion:reduce){header::before{animation:none}}
   </style>`);
 })();
+
+/* انتقالات العنكبوت: شبكة بين الصفحتين، عد تنازلي، وسؤال متعلق بخيط */
+(() => {
+  if (matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+  const make = (css, html = '') => {
+    const d = document.createElement('div');
+    d.setAttribute('aria-hidden', 'true'); d.style.cssText = css; d.innerHTML = html;
+    document.body.append(d); return d;
+  };
+  const full = 'position:fixed;inset:0;z-index:200;';
+
+  // ١- شبكة العنكبوت
+  let web = '';
+  const pt = (i, r) => { const t = i / 16 * 2 * Math.PI; return `${(500 + r * Math.cos(t)).toFixed(0)} ${(500 + r * Math.sin(t)).toFixed(0)}`; };
+  for (let i = 0; i < 16; i++) web += `M500 500L${pt(i, 720)}`;
+  for (let r = 60; r < 720; r += 75) { web += `M${pt(0, r)}`; for (let i = 0; i < 16; i++) web += `Q${pt(i + .5, r * .85)} ${pt(i + 1, r)}`; }
+  const webCover = () => make(full + 'background:#0b0b0e',
+    `<svg viewBox="0 0 1000 1000" preserveAspectRatio="xMidYMid slice" width="100%" height="100%"><path d="${web}" fill="none" stroke="#ff1f33" stroke-width="3" style="filter:drop-shadow(0 0 6px #ff1f33)"/></svg>`);
+  let leaving = false;
+  document.addEventListener('click', e => {
+    const a = e.target.closest('a[href^="quiz.html"]');
+    if (!a || leaving || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    e.preventDefault(); leaving = true;
+    const at = `${e.clientX || innerWidth / 2}px ${e.clientY || innerHeight / 2}px`;
+    const cover = webCover();
+    cover.animate([{ clipPath: `circle(0 at ${at})` }, { clipPath: `circle(150% at ${at})` }], { duration: 450, easing: 'ease-in', fill: 'forwards' })
+      .onfinish = () => { try { sessionStorage.setItem('web', '1'); } catch {} location.href = a.href; };
+  });
+  addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
+
+  const form = document.getElementById('start');
+  if (!form) return;
+  let came = false;
+  try { came = sessionStorage.getItem('web') === '1'; sessionStorage.removeItem('web'); } catch {}
+  if (came) {
+    const cover = webCover(); let t0;
+    const step = t => {
+      t0 ??= t; const p = Math.min(1, (t - t0) / 500), r = p * p * 110;
+      const m = `radial-gradient(circle,transparent ${r}vmax,#000 ${r + 1}vmax)`;
+      cover.style.maskImage = m; cover.style.webkitMaskImage = m;
+      p < 1 ? requestAnimationFrame(step) : cover.remove();
+    };
+    requestAnimationFrame(step);
+  }
+
+  // ٢- العنكبوت بيعد 3، 2، 1 قبل ما وقت أول سؤال يبدأ
+  let ready = false, counting = false;
+  document.addEventListener('submit', e => {
+    if (e.target !== form || ready || nameParts(document.getElementById('name').value) < 3) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    if (counting) return;
+    counting = true; document.activeElement?.blur();
+    const cover = make(full + 'background:#0b0b0ee6;overflow:hidden');
+    const drop = make('position:fixed;z-index:201;left:50%;top:0;translate:-50% 0;display:flex;flex-direction:column;align-items:center',
+      `<i style="width:2px;height:34vh;background:#ffffffaa"></i>
+       <svg viewBox="0 0 60 60" width="130"><path d="M22 26L8 18 3 26M22 31L6 31 2 42M23 36L10 43 9 54M38 26L52 18 57 26M38 31L54 31 58 42M37 36L50 43 51 54" fill="none" stroke="#e81c2e" stroke-width="3"/><circle cx="30" cy="31" r="13" fill="#0b0b0e" stroke="#e81c2e" stroke-width="2.5"/></svg>
+       <b style="font:800 80px Cairo,sans-serif;color:#fff;text-shadow:0 0 18px #ff1f33,0 0 36px #ff1f33">3</b>`);
+    const num = drop.querySelector('b');
+    drop.animate([{ transform: 'translateY(-100%)' }, { transform: 'translateY(4%)', offset: .7 }, { transform: 'translateY(0)' }], { duration: 500, easing: 'ease-out' });
+    const pulse = () => num.animate([{ scale: 1.7, opacity: 0 }, { scale: 1, opacity: 1 }], { duration: 300, easing: 'ease-out' });
+    pulse();
+    [2, 1].forEach((n, i) => setTimeout(() => { num.textContent = n; pulse(); }, 700 * (i + 1)));
+    setTimeout(() => {
+      drop.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-110%)' }], { duration: 350, easing: 'ease-in', fill: 'forwards' });
+      cover.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 350, fill: 'forwards' }).onfinish = () => {
+        cover.remove(); drop.remove(); ready = true; form.requestSubmit();
+      };
+    }, 2100);
+  }, true);
+
+  // ٣- السؤال القديم يتسحب بخيط والجديد ينزل متعلق
+  document.head.insertAdjacentHTML('beforeend', '<style>#list .q{animation:none!important}</style>');
+  const list = document.getElementById('list');
+  let last = null;
+  new MutationObserver(() => {
+    if (!list.querySelector('.timebar')) return;
+    const now = list.querySelector('.q:not([hidden])');
+    if (!now || now === last) return;
+    const old = last; last = now;
+    if (old) {
+      const r = now.getBoundingClientRect(), ghost = old.cloneNode(true);
+      ghost.hidden = false;
+      ghost.querySelectorAll('input[type=file]').forEach(x => x.remove());
+      ghost.style.cssText += `;position:fixed;left:${r.left}px;top:${r.top}px;width:${r.width}px;margin:0;z-index:50;pointer-events:none;animation:none`;
+      ghost.setAttribute('aria-hidden', 'true');
+      ghost.insertAdjacentHTML('beforeend', '<i style="position:absolute;left:50%;bottom:100%;width:2px;height:100vh;background:#ffffffaa"></i>');
+      document.body.append(ghost);
+      ghost.animate([{ translate: '0 0', opacity: 1 }, { translate: '0 24px', offset: .2 }, { translate: '0 -90vh', opacity: 0 }], { duration: 420, easing: 'ease-in', fill: 'forwards' })
+        .onfinish = () => ghost.remove();
+    }
+    now.animate([
+      { transform: 'translateY(-70px) rotate(-4deg)', opacity: 0 },
+      { transform: 'translateY(8px) rotate(2.5deg)', opacity: 1, offset: .55 },
+      { transform: 'translateY(-3px) rotate(-1deg)', offset: .78 },
+      { transform: 'none' }], { duration: 600, delay: old ? 140 : 0, easing: 'ease-out', fill: 'backwards' });
+  }).observe(list, { subtree: true, attributes: true, attributeFilter: ['hidden'] });
+})();
