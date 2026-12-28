@@ -317,10 +317,50 @@ function show(){
   next.onclick=()=>go(cur+1);
   submit.onclick=()=>toggle(!wrap.classList.contains("open"));
   more.onclick=()=>toggle(false);
+  // وقت التسليم: الطيارة تلف في الصفحة وتدخل جوه زرار الواتساب
+  function flyToChat(done){
+    const wa=document.querySelector("header .wa");
+    const from=icon.getBoundingClientRect();
+    if(!wa){fly(true);setTimeout(done,1000);return}
+    // بنطلع لأول الصفحة علشان الواتساب يبان، وبنحسب مكانه بعد الطلوع
+    const to=(wa.querySelector("i")||wa).getBoundingClientRect();
+    const tx=to.left+to.width/2-18, ty=to.top+scrollY+to.height/2-18;
+    scrollTo({top:0,behavior:"smooth"});
+    const p=el("div","","flyer");p.setAttribute("aria-hidden","true");p.innerHTML=svg("",plane);
+    p.style.left=p.style.top="0px";document.body.append(p);icon.style.visibility="hidden";
+    const w=innerWidth,h=innerHeight;
+    // نقط الطريق: قيام، لفة كبيرة، وبعدين هبوط على الواتساب
+    const pts=[[from.left,from.top],[w*.2,h*.55],[w*.55,h*.38],[w*.78,h*.52],[w*.58,h*.68],[w*.34,h*.5],[w*.55,h*.24],[tx,ty]];
+    // منحنى ناعم بيعدي على النقط
+    const P=i=>pts[Math.max(0,Math.min(pts.length-1,i))], frames=[];
+    for(let s=0;s<pts.length-1;s++)for(let k=0;k<12;k++){
+      const t=k/12,[a,b,c,d]=[P(s-1),P(s),P(s+1),P(s+2)];
+      const at=j=>.5*(2*b[j]+(c[j]-a[j])*t+(2*a[j]-5*b[j]+4*c[j]-d[j])*t*t+(3*b[j]-a[j]-3*c[j]+d[j])*t*t*t);
+      frames.push([at(0),at(1)]);
+    }
+    frames.push([tx,ty]);
+    // الطيارة بتبص دايما في اتجاه حركتها
+    let last=null;
+    const keys=frames.map(([x,y],i)=>{
+      const [ax,ay]=frames[Math.max(0,i-1)],[bx,by]=frames[Math.min(frames.length-1,i+1)];
+      let deg=Math.atan2(by-ay,bx-ax)*180/Math.PI+40;
+      if(last!==null)deg=last+((deg-last+540)%360-180);
+      last=deg;
+      const u=i/(frames.length-1), size=u>.85?1.8-(u-.85)/.15*1.3:1+Math.min(u*4,.8);
+      return {transform:`translate(${x}px,${y}px) rotate(${deg}deg) scale(${size})`,opacity:u>.97?0:1};
+    });
+    p.animate(keys,{duration:2600,easing:"cubic-bezier(.45,.05,.55,.95)",fill:"forwards"}).onfinish=()=>p.remove();
+    // الواتساب يكبر فجأة، يبلع الطيارة، ويرجع
+    setTimeout(()=>{
+      wa.animate([{scale:1,boxShadow:"0 0 0 0 #ffffff00"},{scale:1.45,boxShadow:"0 0 34px 10px #ffffff99",offset:.35},
+        {scale:1.4,boxShadow:"0 0 26px 8px #25d36699",offset:.55},{scale:.93,offset:.8},{scale:1,boxShadow:"0 0 0 0 #ffffff00"}],
+        {duration:900,easing:"ease-out"}).onfinish=()=>setTimeout(()=>{icon.style.visibility="";done()},250);
+    },2250);
+  }
   yes.onclick=()=>{
     if(calm){finish();return}
     yes.disabled=more.disabled=submit.disabled=true;
-    document.querySelectorAll(".flyer").forEach(f=>f.remove());fly(true);setTimeout(finish,1000);
+    clearInterval(timer);document.querySelectorAll(".flyer").forEach(f=>f.remove());flyToChat(finish);
   };
   async function finish(){
     if(!bar.isConnected)return;unlock();cards.forEach(c=>c.note&&c.note.remove());clearInterval(timer);nav.remove();wrap.remove();bar.remove();cards.forEach(c=>c.card.hidden=false);$("score").hidden=false;
