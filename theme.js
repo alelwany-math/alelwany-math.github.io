@@ -231,3 +231,55 @@ document.head.insertAdjacentHTML('beforeend', `<style>
       { transform: 'none' }], { duration: 420, delay: old ? 300 : 0, easing: 'ease-out', fill: 'backwards' });
   }).observe(list, { subtree: true, attributes: true, attributeFilter: ['hidden'] });
 })();
+
+/* فلترة الصفوف: الشبكة تسحب الكروت التانية لفوق، واللي راجع ينزل متعلق */
+(() => {
+  const grid = document.getElementById('grid');
+  if (!grid || matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+  const net = w => {
+    const H = 100, n = 8, top = 14;
+    const end = i => [w * (.08 + .84 * i / n), H - 2];
+    const on = (i, k) => { const [x, y] = end(i); return [w / 2 + (x - w / 2) * k, top + (y - top) * k]; };
+    const f = v => v.map(c => c.toFixed(1)).join(' ');
+    let d = `M${w / 2} -900V${top}`;
+    for (let i = 0; i <= n; i++) d += `M${w / 2} ${top}L${f(end(i))}l0 10`;
+    for (const k of [.3, .55, .78, .95]) {
+      d += `M${f(on(0, k))}`;
+      for (let i = 0; i < n; i++) { const a = on(i, k), b = on(i + 1, k); d += `Q${f([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2 - 12 * k])} ${f(b)}`; }
+    }
+    return `<svg width="${w}" height="${H}" style="position:absolute;left:0;bottom:calc(100% - 10px);overflow:visible"><path d="${d}" fill="none" stroke="#e81c2e" stroke-width="1.8" stroke-linecap="round"/></svg>`;
+  };
+  const key = c => c.querySelector('a')?.getAttribute('href');
+  document.addEventListener('click', e => {
+    if (!e.target.closest('#filters button')) return;
+    const before = [...grid.querySelectorAll('.card')].map(c => ({ c, id: key(c), r: c.getBoundingClientRect() }));
+    requestAnimationFrame(() => {
+      const now = [...grid.querySelectorAll('.card')];
+      if (now.length === before.length && now.every((c, i) => c === before[i].c)) return;
+      const ids = new Set(now.map(key));
+      const gone = before.filter(o => !ids.has(o.id));
+      for (const { c, r } of gone) {
+        const box = document.createElement('div'), copy = c.cloneNode(true);
+        box.setAttribute('aria-hidden', 'true');
+        box.style.cssText = `position:fixed;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;z-index:50;pointer-events:none`;
+        copy.style.cssText += ';animation:none;width:100%;height:100%';
+        box.append(copy); box.insertAdjacentHTML('beforeend', net(r.width));
+        document.body.append(box);
+        box.lastElementChild.animate([{ clipPath: 'inset(-900px 0 100% 0)' }, { clipPath: 'inset(-900px 0 -20px 0)' }], { duration: 140, easing: 'ease-in', fill: 'backwards' });
+        box.animate([{ translate: '0 0' }, { translate: '0 0', offset: .3 }, { translate: '0 14px', offset: .48 }, { translate: `0 -${r.bottom + 140}px` }], { duration: 480, easing: 'ease-in', fill: 'forwards' })
+          .onfinish = () => box.remove();
+      }
+      for (const card of now) {
+        card.style.animation = 'none';
+        const old = before.find(o => o.id === key(card)), r = card.getBoundingClientRect();
+        if (old) card.animate([{ transform: `translate(${old.r.left - r.left}px,${old.r.top - r.top}px)` }, { transform: 'none' }],
+          { duration: 400, delay: gone.length ? 260 : 0, easing: 'cubic-bezier(.3,1.2,.5,1)', fill: 'backwards' });
+        else card.animate([
+          { transform: 'translateY(-90px) rotate(-4deg)', opacity: 0 },
+          { transform: 'translateY(8px) rotate(2.5deg)', opacity: 1, offset: .55 },
+          { transform: 'translateY(-3px) rotate(-1deg)', offset: .78 },
+          { transform: 'none' }], { duration: 450, delay: gone.length ? 260 : 0, easing: 'ease-out', fill: 'backwards' });
+      }
+    });
+  }, true);
+})();
