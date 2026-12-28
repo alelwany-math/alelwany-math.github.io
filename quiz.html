@@ -352,7 +352,7 @@ function show(){
       const size=u>.82?1.8-(u-.82)/.18*1.4:1+.8*Math.sin(Math.min(u/.3,1)*Math.PI/2);
       keys.push({transform:`translate(${x}px,${y}px) rotate(${deg}deg) scale(${size})`,opacity:u>.94?Math.max(0,(1-u)/.06):1});
     }
-    p.animate(keys,{duration:2900,easing:"cubic-bezier(.37,0,.63,1)",fill:"forwards"}).onfinish=()=>p.remove();
+    p.animate(keys,{duration:1800,easing:"cubic-bezier(.37,0,.63,1)",fill:"forwards"}).onfinish=()=>p.remove();
     // اسم المستر يكبر فجأة، يبلع الطيارة، ويرجع
     setTimeout(()=>{
       // دايناميك آيلاند: كبسولة بتطلع من الاسم وتتمدد فوق الرقم بس، وبعدين ترجع
@@ -385,7 +385,7 @@ function show(){
       // الرقم بيختفي تحت الزجاج علشان ما يبانش من وراه
       if(phone!==wa)phone.animate([{opacity:1},{opacity:0,offset:.1},{opacity:0,offset:.75},{opacity:1,offset:.9},{opacity:1}],{duration:time});
       pill.animate(keys,{duration:time,easing:"linear",fill:"forwards"}).onfinish=()=>{pill.remove();wa.style.visibility="";setTimeout(()=>{icon.style.visibility="";done()},250)};
-    },2550);
+    },1580);
   }
   yes.onclick=()=>{
     if(calm){finish();return}
@@ -426,7 +426,7 @@ function show(){
 }
 const sc=document.createElement("script");sc.src="exam"+(id||0)+".js?v="+Date.now();sc.onload=sc.onerror=show;document.head.append(sc);
 </script>
-<script src="theme.js?v=11"></script>
+<script src="theme.js?v=12"></script>
 <script>document.getElementById("cloak").remove()</script>
 </body>
 </html>
