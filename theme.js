@@ -191,6 +191,65 @@ document.head.insertAdjacentHTML('beforeend', `<style>
     });
   }, true);
 
+  // صوت رمي الشبكة «ثويب»، معمول بالكود من غير أي ملف صوت
+  let ac = null;
+  document.addEventListener('click', () => {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    ac ??= new AC();
+    if (ac.state !== 'running') ac.resume();
+  }, true);
+  const thwip = () => {
+    if (!ac || ac.state !== 'running') return;
+    const t = ac.currentTime, len = .26, buf = ac.createBuffer(1, ac.sampleRate * len, ac.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    const src = ac.createBufferSource(), band = ac.createBiquadFilter(), vol = ac.createGain();
+    src.buffer = buf; band.type = 'bandpass'; band.Q.value = 3;
+    band.frequency.setValueAtTime(900, t);
+    band.frequency.exponentialRampToValueAtTime(7500, t + .09);
+    band.frequency.exponentialRampToValueAtTime(2200, t + len);
+    vol.gain.setValueAtTime(.001, t);
+    vol.gain.exponentialRampToValueAtTime(.7, t + .02);
+    vol.gain.exponentialRampToValueAtTime(.12, t + .11);
+    vol.gain.exponentialRampToValueAtTime(.35, t + .14);
+    vol.gain.exponentialRampToValueAtTime(.001, t + len);
+    src.connect(band).connect(vol).connect(ac.destination);
+    src.start(t);
+  };
+
+  // صوت الطيارة: هوا بيعلى وهي طايرة، وبعدين خبطة ولمعة لما تدخل في الاسم
+  const tone = (type, from, to, len, level, delay = 0) => {
+    const t = ac.currentTime + delay, o = ac.createOscillator(), g = ac.createGain();
+    o.type = type; o.frequency.setValueAtTime(from, t); o.frequency.exponentialRampToValueAtTime(to, t + len);
+    g.gain.setValueAtTime(.001, t); g.gain.exponentialRampToValueAtTime(level, t + .012); g.gain.exponentialRampToValueAtTime(.001, t + len);
+    o.connect(g).connect(ac.destination); o.start(t); o.stop(t + len);
+  };
+  window.sfx = {
+    fly(len) {
+      if (!ac || ac.state !== 'running') return;
+      const t = ac.currentTime, buf = ac.createBuffer(1, Math.ceil(ac.sampleRate * len), ac.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      const src = ac.createBufferSource(), band = ac.createBiquadFilter(), vol = ac.createGain();
+      src.buffer = buf; band.type = 'bandpass'; band.Q.value = 1.4;
+      band.frequency.setValueAtTime(300, t);
+      band.frequency.exponentialRampToValueAtTime(2600, t + len * .7);
+      band.frequency.exponentialRampToValueAtTime(700, t + len);
+      vol.gain.setValueAtTime(.001, t);
+      vol.gain.exponentialRampToValueAtTime(.45, t + len * .65);
+      vol.gain.exponentialRampToValueAtTime(.001, t + len);
+      src.connect(band).connect(vol).connect(ac.destination);
+      src.start(t);
+    },
+    hit() {
+      if (!ac || ac.state !== 'running') return;
+      tone('sine', 190, 55, .3, .8);
+      tone('triangle', 880, 880, .35, .25, .04);
+      tone('triangle', 1318, 1318, .5, .22, .13);
+    }
+  };
+
   // ٣- السؤال القديم يتسحب بخيط والجديد ينزل متعلق
   document.head.insertAdjacentHTML('beforeend', '<style>#list .q{animation:none!important}</style>');
   const list = document.getElementById('list');
@@ -201,6 +260,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
     if (!now || now === last) return;
     const old = last; last = now;
     if (old) {
+      thwip();
       const r = now.getBoundingClientRect(), ghost = old.cloneNode(true);
       ghost.hidden = false;
       ghost.querySelectorAll('input[type=file]').forEach(x => x.remove());

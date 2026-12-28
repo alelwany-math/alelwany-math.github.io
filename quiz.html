@@ -352,9 +352,11 @@ function show(){
       const size=u>.82?1.8-(u-.82)/.18*1.4:1+.8*Math.sin(Math.min(u/.3,1)*Math.PI/2);
       keys.push({transform:`translate(${x}px,${y}px) rotate(${deg}deg) scale(${size})`,opacity:u>.94?Math.max(0,(1-u)/.06):1});
     }
+    window.sfx?.fly(1.8);
     p.animate(keys,{duration:1800,easing:"cubic-bezier(.37,0,.63,1)",fill:"forwards"}).onfinish=()=>p.remove();
     // اسم المستر يكبر فجأة، يبلع الطيارة، ويرجع
     setTimeout(()=>{
+      window.sfx?.hit();
       // دايناميك آيلاند: كبسولة بتطلع من الاسم وتتمدد فوق الرقم بس، وبعدين ترجع
       const phone=document.querySelector("header .wa")||wa;
       const o=wa.getBoundingClientRect(), n=phone.getBoundingClientRect();
@@ -426,7 +428,7 @@ function show(){
 }
 const sc=document.createElement("script");sc.src="exam"+(id||0)+".js?v="+Date.now();sc.onload=sc.onerror=show;document.head.append(sc);
 </script>
-<script src="theme.js?v=12"></script>
+<script src="theme.js?v=14"></script>
 <script>document.getElementById("cloak").remove()</script>
 </body>
 </html>
