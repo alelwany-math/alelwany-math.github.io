@@ -317,45 +317,60 @@ function show(){
   next.onclick=()=>go(cur+1);
   submit.onclick=()=>toggle(!wrap.classList.contains("open"));
   more.onclick=()=>toggle(false);
-  // وقت التسليم: الطيارة تلف في الصفحة وتدخل جوه زرار الواتساب
+  // وقت التسليم: شبكة من اسم المستر تسحب البيانات من الزرار
   function flyToChat(done){
     const wa=document.querySelector("header .owner");
-    const from=icon.getBoundingClientRect();
     if(!wa){fly(true);setTimeout(done,1000);return}
-    // بنطلع لأول الصفحة علشان الواتساب يبان، وبنحسب مكانه بعد الطلوع
-    const to=wa.getBoundingClientRect();
-    const tx=to.left+to.width/2-18, ty=to.top+scrollY+to.height/2-18;
-    scrollTo({top:0,behavior:"smooth"});
-    const p=el("div","","flyer");p.setAttribute("aria-hidden","true");p.innerHTML=svg("",plane);
-    p.style.left=p.style.top="0px";document.body.append(p);icon.style.visibility="hidden";
-    const w=innerWidth,h=innerHeight;
-    // نقط الطريق: قيام، لفة واسعة مدورة، وبعدين دخول على اسم المستر
-    const pts=[[from.left,from.top],[w*.22,h*.56],[w*.48,h*.36],[w*.74,h*.50],[w*.56,h*.68],[w*.32,h*.54],[w*.42,h*.30],[tx,ty]];
-    const P=i=>pts[Math.max(0,Math.min(pts.length-1,i))], line=[];
-    for(let s=0;s<pts.length-1;s++)for(let k=0;k<40;k++){
-      const t=k/40,[a,b,c,d]=[P(s-1),P(s),P(s+1),P(s+2)];
-      const at=j=>.5*(2*b[j]+(c[j]-a[j])*t+(2*a[j]-5*b[j]+4*c[j]-d[j])*t*t+(3*b[j]-a[j]-3*c[j]+d[j])*t*t*t);
-      line.push([at(0),at(1)]);
-    }
-    line.push([tx,ty]);
-    // بنقسم الطريق لمسافات متساوية علشان السرعة تبقى ناعمة من غير نتشات
-    const len=[0];for(let i=1;i<line.length;i++)len[i]=len[i-1]+Math.hypot(line[i][0]-line[i-1][0],line[i][1]-line[i-1][1]);
-    const total=len[len.length-1];let j=1;
-    const point=d=>{d=Math.max(0,Math.min(total,d));let j=1;while(j<len.length-1&&len[j]<d)j++;
-      const f=(d-len[j-1])/((len[j]-len[j-1])||1);return [0,1].map(k=>line[j-1][k]+(line[j][k]-line[j-1][k])*f)};
-    let last=null;const keys=[];
-    for(let i=0;i<=120;i++){
-      const u=i/120,d=u*total,[x,y]=point(d),[ax,ay]=point(d-30),[bx,by]=point(d+30);
-      let deg=Math.atan2(by-ay,bx-ax)*180/Math.PI+40;
-      if(last!==null)deg=last+((deg-last+540)%360-180);
-      last=deg;
-      const size=u>.82?1.8-(u-.82)/.18*1.4:1+.8*Math.sin(Math.min(u/.3,1)*Math.PI/2);
-      keys.push({transform:`translate(${x}px,${y}px) rotate(${deg}deg) scale(${size})`,opacity:u>.94?Math.max(0,(1-u)/.06):1});
-    }
-    window.sfx?.fly(1.8);
-    p.animate(keys,{duration:1800,easing:"cubic-bezier(.37,0,.63,1)",fill:"forwards"}).onfinish=()=>p.remove();
-    // اسم المستر يكبر فجأة، يبلع الطيارة، ويرجع
-    setTimeout(()=>{
+    // شبكة من اسم المستر تمسك زرار التسليم وتسحب منه البيانات
+    const NS="http://www.w3.org/2000/svg", layer=document.createElementNS(NS,"svg");
+    layer.setAttribute("aria-hidden","true");
+    layer.style.cssText="position:fixed;inset:0;width:100%;height:100%;z-index:97;pointer-events:none;overflow:visible";
+    const net=document.createElementNS(NS,"path");
+    net.setAttribute("fill","none");net.setAttribute("stroke","#e81c2e");net.setAttribute("stroke-width","1.6");net.setAttribute("stroke-linecap","round");
+    layer.append(net);
+    const count=7, dots=Array.from({length:count},()=>{const c=document.createElementNS(NS,"circle");
+      c.setAttribute("r","3");c.setAttribute("fill","#fff");c.setAttribute("stroke","#e81c2e");c.setAttribute("stroke-width","2");c.setAttribute("opacity","0");layer.append(c);return c});
+    document.body.append(layer);
+    const clamp=v=>Math.max(0,Math.min(1,v)), ease=v=>v*v*(3-2*v);
+    const mixP=(a,b,k)=>[a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k];
+    const f=p=>p[0].toFixed(1)+" "+p[1].toFixed(1);
+    const startY=scrollY;let t0,arrived=false;
+    window.sfx?.web();
+    const frame=now=>{
+      t0??=now;const t=now-t0;
+      scrollTo({top:startY*(1-ease(clamp((t-180)/520))),behavior:"instant"});
+      const n=wa.getBoundingClientRect(), s=submit.getBoundingClientRect();
+      const head=[n.left+n.width/2,n.bottom], joint=[s.left+s.width/2,s.top-70];
+      const ends=Array.from({length:count},(_,i)=>[s.left+s.width*(.07+.86*i/(count-1)),s.top+s.height*(i%2?.8:.55)]);
+      const shot=ease(clamp(t/200)), back=ease(clamp((t-850)/250));
+      // الخيط الرئيسي: بينزل من الاسم، وفي الآخر بيتلم فيه
+      let d="";
+      if(back<1){
+        const low=mixP(head,joint,Math.min(1,shot*1.6)*(1-clamp((back-.5)*2)));
+        d=`M${f(head)}L${f(low)}`;
+        const spread=clamp((shot-.55)/.45)*(1-clamp(back*2));
+        if(spread>0){
+          const tip=ends.map(e=>mixP(joint,e,spread));
+          tip.forEach(p=>d+=`M${f(joint)}L${f(p)}`);
+          for(const k of [.45,.75,1]){
+            d+=`M${f(mixP(joint,tip[0],k))}`;
+            for(let i=1;i<count;i++){const x=mixP(joint,tip[i-1],k),y=mixP(joint,tip[i],k);d+=`Q${f([(x[0]+y[0])/2,(x[1]+y[1])/2-8*k])} ${f(y)}`}
+          }
+        }
+      }
+      net.setAttribute("d",d);
+      // نقط قليلة طالعة من الزرار: في خيطها لحد نقطة التجمع، وبعدين في الخيط الرئيسي
+      dots.forEach((c,i)=>{
+        const u=clamp((t-230-((i*3)%count)*32)/400);
+        const p=u<.4?mixP(ends[i],joint,u/.4):mixP(joint,head,ease((u-.4)/.6));
+        c.setAttribute("cx",p[0]);c.setAttribute("cy",p[1]);c.setAttribute("opacity",u>0&&u<1?1:0);
+      });
+      if(!arrived&&t>=650){arrived=true;reach()}
+      if(t<1100)requestAnimationFrame(frame);else layer.remove();
+    };
+    requestAnimationFrame(frame);
+    // أول دفعة وصلت: الرنة والتوهج
+    function reach(){
       window.sfx?.hit();
       // دايناميك آيلاند: كبسولة بتطلع من الاسم وتتمدد فوق الرقم بس، وبعدين ترجع
       const phone=document.querySelector("header .wa")||wa;
@@ -369,10 +384,10 @@ function show(){
       document.body.append(pill);wa.style.visibility="hidden";
       // حركة زنبركية: بتعدي المقاس حاجة بسيطة وتستقر بنعومة
       const spring=(t,z,w)=>{const d=w*Math.sqrt(1-z*z);return 1-Math.exp(-z*w*t)*(Math.cos(d*t)+z*w/d*Math.sin(d*t))};
-      const open=800,close=1700,time=2400,keys=[];
+      const open=360,close=520,time=850,keys=[];
       for(let i=0;i<=144;i++){
         const ms=time*i/144;
-        const p=i===144?0:ms<close?spring(ms/1000,.68,13):1-spring((ms-close)/1000,.85,13);
+        const p=i===144?0:ms<close?spring(ms/1000,.68,19):1-spring((ms-close)/1000,.9,22);
         const mix=(from,to)=>from+(to-from)*p;
         // التوهج بينبض وهي مفتوحة
         const g=Math.max(0,Math.min(1,p)), beat=1+.25*Math.sin(Math.max(0,ms-open/2)/110);
@@ -386,8 +401,8 @@ function show(){
       }
       // الرقم بيختفي تحت الزجاج علشان ما يبانش من وراه
       if(phone!==wa)phone.animate([{opacity:1},{opacity:0,offset:.1},{opacity:0,offset:.75},{opacity:1,offset:.9},{opacity:1}],{duration:time});
-      pill.animate(keys,{duration:time,easing:"linear",fill:"forwards"}).onfinish=()=>{pill.remove();wa.style.visibility="";setTimeout(()=>{icon.style.visibility="";done()},250)};
-    },1580);
+      pill.animate(keys,{duration:time,easing:"linear",fill:"forwards"}).onfinish=()=>{pill.remove();wa.style.visibility="";done()};
+    }
   }
   yes.onclick=()=>{
     if(calm){finish();return}
@@ -428,7 +443,7 @@ function show(){
 }
 const sc=document.createElement("script");sc.src="exam"+(id||0)+".js?v="+Date.now();sc.onload=sc.onerror=show;document.head.append(sc);
 </script>
-<script src="theme.js?v=15"></script>
+<script src="theme.js?v=16"></script>
 <script>document.getElementById("cloak").remove()</script>
 </body>
 </html>

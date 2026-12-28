@@ -242,6 +242,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
       src.connect(band).connect(vol).connect(ac.destination);
       src.start(t);
     },
+    web() { thwip(); },
     hit() {
       if (!ac || ac.state !== 'running') return;
       // رنة «تمت العملية»: نغمتين زجاجيتين قصيرتين، التانية أعلى
