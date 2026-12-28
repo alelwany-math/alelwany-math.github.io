@@ -261,7 +261,7 @@ function show(){
   submit.append(icon);submit.setAttribute("aria-expanded","false");
   const yes=button("متأكد","btn"),more=button("أكمل","btn");
   inner.append(yes,more);menu.append(inner);menu.inert=true;wrap.append(submit,menu);
-  const toggle=on=>{wrap.classList.toggle("open",on);if(on&&!calm)setTimeout(()=>fly(false),250);submit.setAttribute("aria-expanded",on);menu.inert=!on;
+  const toggle=on=>{wrap.classList.toggle("open",on);submit.setAttribute("aria-expanded",on);menu.inert=!on;
     if(on)setTimeout(()=>menu.scrollIntoView({behavior:"smooth",block:"nearest"}),350)};
   $("list").append(nav,wrap);$("list").prepend(bar);
   // أقرب سؤال لسه فيه وقت بعد رقم معين
