@@ -143,7 +143,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   </style>`);
 })();
 
-/* انتقالات العنكبوت: شبكة عند البداية، عد تنازلي، وسؤال متعلق بخيط */
+/* انتقالات العنكبوت: شبكة عند البداية، وسؤال متعلق بخيط */
 (() => {
   if (matchMedia('(prefers-reduced-motion:reduce)').matches) return;
   const make = (css, html = '') => {
@@ -179,7 +179,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
       };
   };
 
-  // ٢- العنكبوت بيعد 3، 2، 1 قبل ما وقت أول سؤال يبدأ
+  // ٢- الشبكة تغطي الشاشة وبعدين الامتحان يبدأ
   let ready = false, counting = false;
   document.addEventListener('submit', e => {
     if (e.target !== form || ready || nameParts(document.getElementById('name').value) < 3) return;
@@ -187,22 +187,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
     if (counting) return;
     counting = true; document.activeElement?.blur();
     spin(form.querySelector('button').getBoundingClientRect(), () => {
-    const cover = make(full + 'background:#0b0b0ee6;overflow:hidden');
-    const drop = make('position:fixed;z-index:201;left:50%;top:0;translate:-50% 0;display:flex;flex-direction:column;align-items:center',
-      `<i style="width:2px;height:34vh;background:#ffffffaa"></i>
-       <svg viewBox="16 16 28 30" width="84" style="margin-top:-4px;filter:drop-shadow(0 0 12px #ff1f33)"><g transform="translate(14.6 15.2) scale(.06)"><path d="M256 30L476 140V422L256 530L36 422V140Z" fill="#0b0b0e" stroke="#e81c2e" stroke-width="30"/><path fill="#fff" d="M122 205L160 167H193V253H368L400 278L368 302H193V395H122ZM210 167H352L385 191L352 216H210ZM210 340H352L385 364L352 388H210Z"/></g></svg>
-       <b style="font:800 80px Cairo,sans-serif;color:#fff;text-shadow:0 0 18px #ff1f33,0 0 36px #ff1f33">3</b>`);
-    const num = drop.querySelector('b');
-    drop.animate([{ transform: 'translateY(-100%)' }, { transform: 'translateY(4%)', offset: .7 }, { transform: 'translateY(0)' }], { duration: 500, easing: 'ease-out' });
-    const pulse = () => num.animate([{ scale: 1.7, opacity: 0 }, { scale: 1, opacity: 1 }], { duration: 300, easing: 'ease-out' });
-    pulse();
-    [2, 1].forEach((n, i) => setTimeout(() => { num.textContent = n; pulse(); }, 700 * (i + 1)));
-    setTimeout(() => {
-      drop.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-110%)' }], { duration: 350, easing: 'ease-in', fill: 'forwards' });
-      cover.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 350, fill: 'forwards' }).onfinish = () => {
-        cover.remove(); drop.remove(); ready = true; form.requestSubmit();
-      };
-    }, 2100);
+      ready = true; form.requestSubmit();
     });
   }, true);
 
