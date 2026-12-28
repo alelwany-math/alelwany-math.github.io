@@ -317,56 +317,35 @@ function show(){
   next.onclick=()=>go(cur+1);
   submit.onclick=()=>toggle(!wrap.classList.contains("open"));
   more.onclick=()=>toggle(false);
-  // وقت التسليم: شبكة من اسم المستر تسحب البيانات من الزرار
+  // وقت التسليم: طيارة ورق تلف لفة صغيرة وتخبط في اسم المستر
   function flyToChat(done){
     const wa=document.querySelector("header .owner");
     if(!wa){fly(true);setTimeout(done,1000);return}
-    // شبكة من اسم المستر تمسك زرار التسليم وتسحب منه البيانات
-    const NS="http://www.w3.org/2000/svg", layer=document.createElementNS(NS,"svg");
-    layer.setAttribute("aria-hidden","true");
-    layer.style.cssText="position:fixed;inset:0;width:100%;height:100%;z-index:97;pointer-events:none;overflow:visible";
-    const net=document.createElementNS(NS,"path");
-    net.setAttribute("fill","none");net.setAttribute("stroke","#e81c2e");net.setAttribute("stroke-width","1.6");net.setAttribute("stroke-linecap","round");
-    layer.append(net);
-    const count=7, dots=Array.from({length:count},()=>{const c=document.createElementNS(NS,"circle");
-      c.setAttribute("r","3");c.setAttribute("fill","#fff");c.setAttribute("stroke","#e81c2e");c.setAttribute("stroke-width","2");c.setAttribute("opacity","0");layer.append(c);return c});
-    document.body.append(layer);
+    const r=icon.getBoundingClientRect(), from=[r.left+r.width/2,r.top+r.height/2], startY=scrollY;
+    const p=el("div","","flyer");p.setAttribute("aria-hidden","true");p.innerHTML=svg("",plane);
+    p.style.left="0px";p.style.top="0px";document.body.append(p);
+    icon.style.visibility="hidden";
     const clamp=v=>Math.max(0,Math.min(1,v)), ease=v=>v*v*(3-2*v);
-    const mixP=(a,b,k)=>[a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k];
-    const f=p=>p[0].toFixed(1)+" "+p[1].toFixed(1);
-    const startY=scrollY;let t0,arrived=false;
-    window.sfx?.web();
+    const flight=1300, radius=Math.min(55,innerWidth*.13);
+    // مكان الطيارة عند أي لحظة من 0 لـ 1
+    const at=u=>{
+      const n=wa.getBoundingClientRect(), to=[n.left+n.width/2,n.top+n.height/2];
+      const mid=[innerWidth*.5,Math.max(to[1]+radius*2+40,innerHeight*.4)];
+      const mix=(a,b,k)=>[a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k];
+      if(u<.3)return mix(from,mid,ease(u/.3));
+      if(u<.7){const g=(u-.3)/.4*2*Math.PI;return [mid[0]+radius*Math.sin(g),mid[1]-radius*(1-Math.cos(g))]}
+      const k=(u-.7)/.3;return mix(mid,to,k*k);
+    };
+    window.sfx?.fly(flight/1000);
+    let t0,angle=-45;
     const frame=now=>{
-      t0??=now;const t=now-t0;
-      scrollTo({top:startY*(1-ease(clamp((t-180)/520))),behavior:"instant"});
-      const n=wa.getBoundingClientRect(), s=submit.getBoundingClientRect();
-      const head=[n.left+n.width/2,n.bottom], joint=[s.left+s.width/2,s.top-70];
-      const ends=Array.from({length:count},(_,i)=>[s.left+s.width*(.07+.86*i/(count-1)),s.top+s.height*(i%2?.8:.55)]);
-      const shot=ease(clamp(t/200)), back=ease(clamp((t-850)/250));
-      // الخيط الرئيسي: بينزل من الاسم، وفي الآخر بيتلم فيه
-      let d="";
-      if(back<1){
-        const low=mixP(head,joint,Math.min(1,shot*1.6)*(1-clamp((back-.5)*2)));
-        d=`M${f(head)}L${f(low)}`;
-        const spread=clamp((shot-.55)/.45)*(1-clamp(back*2));
-        if(spread>0){
-          const tip=ends.map(e=>mixP(joint,e,spread));
-          tip.forEach(p=>d+=`M${f(joint)}L${f(p)}`);
-          for(const k of [.45,.75,1]){
-            d+=`M${f(mixP(joint,tip[0],k))}`;
-            for(let i=1;i<count;i++){const x=mixP(joint,tip[i-1],k),y=mixP(joint,tip[i],k);d+=`Q${f([(x[0]+y[0])/2,(x[1]+y[1])/2-8*k])} ${f(y)}`}
-          }
-        }
-      }
-      net.setAttribute("d",d);
-      // نقط قليلة طالعة من الزرار: في خيطها لحد نقطة التجمع، وبعدين في الخيط الرئيسي
-      dots.forEach((c,i)=>{
-        const u=clamp((t-230-((i*3)%count)*32)/400);
-        const p=u<.4?mixP(ends[i],joint,u/.4):mixP(joint,head,ease((u-.4)/.6));
-        c.setAttribute("cx",p[0]);c.setAttribute("cy",p[1]);c.setAttribute("opacity",u>0&&u<1?1:0);
-      });
-      if(!arrived&&t>=650){arrived=true;reach()}
-      if(t<1100)requestAnimationFrame(frame);else layer.remove();
+      t0??=now;const u=clamp((now-t0)/flight);
+      scrollTo({top:startY*(1-ease(clamp(u/.4))),behavior:"instant"});
+      const pos=at(u), a=at(Math.max(0,u-.01)), b=at(Math.min(1,u+.01));
+      if(Math.hypot(b[0]-a[0],b[1]-a[1])>.5)angle=Math.atan2(b[1]-a[1],b[0]-a[0])*180/Math.PI;
+      const w=p.offsetWidth, h=p.offsetHeight;
+      p.style.transform=`translate(${pos[0]-w/2}px,${pos[1]-h/2}px) rotate(${angle+45}deg) scale(${1.4+.6*Math.sin(Math.PI*u)})`;
+      if(u<1)requestAnimationFrame(frame);else{p.remove();reach()}
     };
     requestAnimationFrame(frame);
     // أول دفعة وصلت: الرنة والتوهج
