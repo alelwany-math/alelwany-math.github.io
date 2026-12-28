@@ -96,6 +96,22 @@ h2::after{content:"";display:block;width:60px;height:5px;border-radius:9px;backg
 .timebar i{display:block;height:100%;background:#ffb020}
 .timebar.low i{background:#dc2626}
 .answer{width:100%;font:inherit;padding:12px 16px;margin-top:10px;border:2px solid #d5d9e4;border-radius:12px}
+.handin{margin-bottom:16px}
+.handin .submit{display:flex;align-items:center;justify-content:center;gap:12px;margin:0}
+.handin-icon{position:relative;width:24px;height:24px;transition:transform .6s cubic-bezier(.32,1.45,.5,1)}
+.handin-icon i{position:absolute;box-sizing:border-box;left:2px;top:10px;width:20px;height:3px;border:2px solid currentColor;border-radius:50%;transition:all .45s cubic-bezier(.32,1.45,.5,1)}
+.handin-icon i:nth-child(1){transform:translateY(-7px)}
+.handin-icon i:nth-child(3){transform:translateY(7px)}
+.open .handin-icon{transform:rotate(360deg)}
+.open .handin-icon i{left:0;top:7px;width:24px;height:10px;border-width:1.5px}
+.open .handin-icon i:nth-child(1){transform:rotate(0)}
+.open .handin-icon i:nth-child(2){transform:rotate(60deg)}
+.open .handin-icon i:nth-child(3){transform:rotate(-60deg)}
+.handin-menu{display:grid;grid-template-rows:0fr;opacity:0;transform:translateY(-10px);transition:all .3s ease}
+.handin-menu>div{overflow:hidden;min-height:0;border-radius:24px;background:#e81c2e33}
+.handin-menu button{display:block;width:calc(100% - 24px);margin:12px;font:inherit;font-weight:800;cursor:pointer;padding:10px}
+.open .handin-menu{grid-template-rows:1fr;opacity:1;transform:none;margin-top:10px}
+@media(prefers-reduced-motion:reduce){.handin *{transition:none!important}}
 [hidden]{display:none!important}
 nav{flex-wrap:wrap}
 .owner{display:inline-block;margin-inline-start:28px;color:#fff;font-size:20px;font-weight:800;white-space:nowrap}
@@ -224,7 +240,15 @@ function show(){
   const prev=button("→ السابق","btn"),next=button("التالي ←","btn"),submit=button("تسليم الامتحان","btn submit");
   const nav=el("div");nav.style.cssText="display:flex;gap:10px;margin-bottom:12px";
   prev.style.cssText=next.style.cssText="flex:1;font:inherit;font-weight:800;cursor:pointer";nav.append(prev,next);
-  $("list").append(nav,submit);$("list").prepend(bar);
+  // زرار التسليم بينبثق منه «متأكد» و«أكمل»
+  const wrap=el("div","","handin"),menu=el("div","","handin-menu"),inner=el("div");
+  const icon=el("span","","handin-icon");icon.setAttribute("aria-hidden","true");icon.append(el("i"),el("i"),el("i"));
+  submit.append(icon);submit.setAttribute("aria-expanded","false");
+  const yes=button("متأكد","btn"),more=button("أكمل","btn");
+  inner.append(yes,more);menu.append(inner);menu.inert=true;wrap.append(submit,menu);
+  const toggle=on=>{wrap.classList.toggle("open",on);submit.setAttribute("aria-expanded",on);menu.inert=!on;
+    if(on)setTimeout(()=>menu.scrollIntoView({behavior:"smooth",block:"nearest"}),350)};
+  $("list").append(nav,wrap);$("list").prepend(bar);
   // أقرب سؤال لسه فيه وقت بعد رقم معين
   function live(from){for(let n=from+1;n<cards.length;n++)if(left[n]>0)return n;return -1}
   // شبكة العنكبوت اللي بتتفرد على السؤال المتجمد
@@ -276,14 +300,11 @@ function show(){
   }
   prev.onclick=()=>go(cur-1);
   next.onclick=()=>go(cur+1);
-  submit.onclick=()=>{
-    const empty=picks.filter(p=>p!==undefined).length;
-    const missing=cards.length-empty;
-    if(missing&&!confirm(`لسه فيه ${missing} سؤال من غير إجابة. متأكد إنك عايز تسلّم؟`))return;
-    finish();
-  };
+  submit.onclick=()=>toggle(!wrap.classList.contains("open"));
+  more.onclick=()=>toggle(false);
+  yes.onclick=()=>finish();
   async function finish(){
-    if(!bar.isConnected)return;unlock();cards.forEach(c=>c.note&&c.note.remove());clearInterval(timer);nav.remove();submit.remove();bar.remove();cards.forEach(c=>c.card.hidden=false);$("score").hidden=false;
+    if(!bar.isConnected)return;unlock();cards.forEach(c=>c.note&&c.note.remove());clearInterval(timer);nav.remove();wrap.remove();bar.remove();cards.forEach(c=>c.card.hidden=false);$("score").hidden=false;
     cards.forEach(c=>{if(c.field){c.field.disabled=true;const f=c.card.querySelector("input[type=file]");if(f){f.disabled=true;f.parentNode.hidden=true}}});
     if(uploads.length){$("score").textContent="بنرفع الصور... متقفلش الصفحة";await Promise.all(uploads)}
     // بيوحد الأرقام العربي والإنجليزي ويشيل المسافات والفواصل
