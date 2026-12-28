@@ -113,6 +113,22 @@ nav{flex-wrap:wrap}
 <main class="box"><h2 id="title">جاري التحميل...</h2><form id="start" hidden><input id="name" required maxlength="60" placeholder="اكتب اسمك الثلاثي" aria-label="اسم الطالب"><p id="nameError" role="alert" hidden style="color:#dc2626;margin-bottom:12px">لا، كمّل اسمك. اكتب اسمك الثلاثي.</p><p style="margin-bottom:12px">كل سؤال له وقت، ولما يخلص هيتنقل للي بعده ومش هتقدر ترجعله.</p><button class="btn">ابدأ الامتحان</button></form><div id="result" role="status" hidden></div><div id="sent" hidden></div><div id="list" hidden></div><div id="score" hidden></div></main>
 <script>
 const RESULTS_URL="https://script.google.com/macros/s/AKfycbw8ebH459JC-gmGkWMN7k_MPyCPIb0XCn3UVDrnLPULxBEAEIBDTgQ31Q9bkfFeGlvH/exec";
+// رابط سكربت رفع صور المقالي (من Apps Script). طول ما هو فاضي زرار التصوير مش بيظهر
+const UPLOAD_URL="https://script.google.com/macros/s/AKfycbxyfgKnx7PKS6-1wsU3tbf7V1g3pWjUZONIkOLbcl6J03bzH5lNS9CVrpsoS0Fa4YCy/exec";
+// بيصغر الصورة قبل الرفع عشان ما تاخدش وقت على النت
+async function shrink(file){
+  const img=new Image(),url=URL.createObjectURL(file);
+  try{img.src=url;await img.decode();
+    const k=Math.min(1,1600/Math.max(img.width,img.height)),c=document.createElement("canvas");
+    c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
+    c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+    return c.toDataURL("image/jpeg",.75).split(",")[1];
+  }finally{URL.revokeObjectURL(url)}
+}
+async function upload(file,student,exam,q){
+  const r=await fetch(UPLOAD_URL,{method:"POST",body:JSON.stringify({name:student,exam,q,image:await shrink(file)})});
+  const res=await r.json();if(!res.ok)throw 0;return res.url;
+}
 const EXAMS=[], $=id=>document.getElementById(id);
 const id=parseInt(new URLSearchParams(location.search).get("id"),10);
 function el(tag,text,cls){const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e}
@@ -150,7 +166,7 @@ function show(){
   $("start").onsubmit=e=>{e.preventDefault();student=$("name").value.trim();if(nameParts(student)<3){$("nameError").hidden=false;$("name").focus();return}
     $("nameError").hidden=true;
     $("start").hidden=true;$("list").hidden=false;begin()};
-  const picks=[],cards=[];
+  const picks=[],cards=[],uploads=[];
   const line=(text,cls)=>{const d=el("div",text,cls);if(!/[\u0600-\u06FF]/.test(text))d.dir="ltr";return d};
   ex.questions.forEach((x,n)=>{
     const card=el("section","","q");card.append(el("h3",(n+1)+". "+x.q));
@@ -161,7 +177,28 @@ function show(){
       field.placeholder=x.type==="essay"?"اكتب إجابتك هنا":"اكتب الناتج";
       field.setAttribute("aria-label",field.placeholder);
       if(x.type==="essay"){field.rows=6;field.maxLength=1500}else field.maxLength=50;
-      field.oninput=()=>{if(Date.now()>=deadline)return;picks[n]=field.value.trim()||undefined;$("score").hidden=true};
+      field.oninput=()=>{if(Date.now()>=deadline)return;typed=field.value.trim();save();$("score").hidden=true};
+    }
+    // المقالي: النص المكتوب + لينكات الصور
+    let typed="",camera=null;const links=[];let pending=0,failed=false;
+    const save=()=>{
+      if(x.type!=="essay"){picks[n]=typed||undefined;return}
+      const all=[typed,...links,pending?"(صورة لسه بتترفع)":"",failed?"(صورة ما اترفعتش)":""].filter(Boolean);
+      picks[n]=all.length?all.join(" | "):undefined;
+    };
+    if(x.type==="essay"&&UPLOAD_URL){
+      camera=el("div");
+      const label=el("label","📷 صوّر إجابتك من الكراسة","btn"),input=el("input"),status=el("div");
+      input.type="file";input.accept="image/*";input.hidden=true;status.setAttribute("role","status");
+      label.style.cssText="display:block;text-align:center;cursor:pointer;margin-top:10px";label.append(input);camera.append(label,status);
+      input.onchange=()=>{
+        const file=input.files[0];input.value="";if(!file)return;
+        pending++;failed=false;save();$("score").hidden=true;status.textContent="⏳ الصورة بتترفع...";
+        uploads.push(upload(file,student,ex.title,n+1)
+          .then(url=>{links.push(url);status.textContent=`✅ اترفع ${links.length} صورة. تقدر تضيف صورة تانية`})
+          .catch(()=>{failed=true;status.textContent="⚠️ الصورة ما اترفعتش، جرب تاني"})
+          .finally(()=>{pending--;save()}));
+      };
     }
     const buttons=(x.o||[]).map((t,i)=>{
       const b=el("button");b.type="button";const span=el("bdi",t);if(!/[\u0600-\u06FF]/.test(t))span.dir="ltr";b.append(span);
@@ -173,7 +210,7 @@ function show(){
         $("score").hidden=true;
       };
       return b});
-    card.append(...(field?[field]:buttons));$("list").append(card);cards.push({card,buttons,field});
+    card.append(...(field?[field,...(camera?[camera]:[])]:buttons));$("list").append(card);cards.push({card,buttons,field});
   });
   // وقت كل سؤال بالثواني (تقدر تغيره لكل امتحان بإضافة time في ملف الامتحان)
   const seconds=ex.time||60;
@@ -200,8 +237,10 @@ function show(){
     if(picks[cur]===undefined){$("score").hidden=false;$("score").textContent="جاوب السؤال الأول";return}
     advance();
   };
-  function finish(){
+  async function finish(){
     clearInterval(timer);next.remove();bar.remove();cards.forEach(c=>c.card.hidden=false);$("score").hidden=false;
+    cards.forEach(c=>{if(c.field){c.field.disabled=true;const f=c.card.querySelector("input[type=file]");if(f){f.disabled=true;f.parentNode.hidden=true}}});
+    if(uploads.length){$("score").textContent="بنرفع الصور... متقفلش الصفحة";await Promise.all(uploads)}
     // بيوحد الأرقام العربي والإنجليزي ويشيل المسافات والفواصل
     const norm=v=>String(v).replace(/[٠-٩]/g,c=>"٠١٢٣٤٥٦٧٨٩".indexOf(c)).replace(/[\s,،٬]/g,"");
     let right=0,total=0;const wrong=[],essays=[];
