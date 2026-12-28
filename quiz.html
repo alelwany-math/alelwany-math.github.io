@@ -357,14 +357,27 @@ function show(){
     setTimeout(()=>{
       // هالة جيمنج: أحمر نيون بتنفجر وترعش وبعدين تهدى
       const glow=(a,b,c,ring)=>`0 0 0 ${ring}px #ff1f33, 0 0 ${a}px ${a/4}px #ff1f33, 0 0 ${b}px ${b/4}px #ff0033cc, 0 0 ${c}px ${c/5}px #b3001b99, inset 0 0 ${a}px #ff4d5e`;
+      // الاسم يكبر لحد ما يغطي الرقم، الباقي يختفي، وبعدين كله يرجع
+      const phone=document.querySelector("header .wa"), brand=wa.parentNode.querySelector(".brand, :scope > a:not(.wa)");
+      const o=wa.getBoundingClientRect(), n=(phone||wa).getBoundingClientRect();
+      const left=Math.min(o.left,n.left), right=Math.max(o.right,n.right), top=Math.min(o.top,n.top), bottom=Math.max(o.bottom,n.bottom);
+      const big=Math.max(1.8,Math.min((innerWidth-24)/o.width,Math.max((right-left)/o.width*1.15,(bottom-top)/o.height*1.15,2.2)));
+      // المكان الجديد: في نص المساحة بين الاسم والرقم، من غير ما يخرج برا الشاشة
+      const half=o.width*big/2, mid=Math.max(half+12,Math.min(innerWidth-half-12,(left+right)/2));
+      const move=`${mid-(o.left+o.width/2)}px ${(top+bottom)/2-(o.top+o.height/2)}px`;
+      const old={position:wa.style.position,zIndex:wa.style.zIndex,background:wa.style.background};
+      Object.assign(wa.style,{position:"relative",zIndex:99,background:"#14060a"});
+      const time=2600;
+      for(const other of [phone,brand])other?.animate([{opacity:1},{opacity:0,offset:.2},{opacity:0,offset:.72},{opacity:1}],{duration:time});
+      const frame=(scale,at,g,t,offset)=>({scale,translate:at,boxShadow:g,textShadow:`0 0 ${t}px #ff1f33`,offset});
       wa.animate([
-        {scale:1,boxShadow:glow(0,0,0,0),textShadow:"0 0 0 #ff1f33"},
-        {scale:1.45,boxShadow:glow(18,45,80,3),textShadow:"0 0 14px #ff1f33",offset:.25},
-        {scale:1.38,boxShadow:glow(8,22,40,2),textShadow:"0 0 6px #ff1f33",offset:.4},
-        {scale:1.42,boxShadow:glow(20,50,90,3),textShadow:"0 0 16px #ff1f33",offset:.55},
-        {scale:.95,boxShadow:glow(10,28,50,2),textShadow:"0 0 8px #ff1f33",offset:.78},
-        {scale:1,boxShadow:glow(0,0,0,0),textShadow:"0 0 0 #ff1f33"}],
-        {duration:1400,easing:"ease-out"}).onfinish=()=>setTimeout(()=>{icon.style.visibility="";done()},250);
+        frame(1,"0px 0px",glow(0,0,0,0),0,0),
+        frame(big*1.08,move,glow(16,36,64,2),10,.22),
+        frame(big,move,glow(8,20,36,1),5,.36),
+        frame(big*1.04,move,glow(18,40,70,2),12,.5),
+        frame(big,move,glow(10,26,46,1),7,.7),
+        frame(1,"0px 0px",glow(0,0,0,0),0,1)],
+        {duration:time,easing:"ease-in-out"}).onfinish=()=>{Object.assign(wa.style,old);setTimeout(()=>{icon.style.visibility="";done()},250)};
     },2550);
   }
   yes.onclick=()=>{
