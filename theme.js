@@ -196,6 +196,8 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   document.addEventListener('click', () => {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
+    // يخلي الصوت يشتغل على الآيفون حتى لو على الصامت
+    if (navigator.audioSession) navigator.audioSession.type = 'playback';
     ac ??= new AC();
     if (ac.state !== 'running') ac.resume();
   }, true);
@@ -227,7 +229,8 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   };
   window.sfx = {
     fly(len) {
-      if (!ac || ac.state !== 'running') return;
+      if (!ac) return;
+      if (ac.state !== 'running') ac.resume();
       const t = ac.currentTime, buf = ac.createBuffer(1, Math.ceil(ac.sampleRate * len), ac.sampleRate);
       const d = buf.getChannelData(0);
       for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
@@ -237,19 +240,20 @@ document.head.insertAdjacentHTML('beforeend', `<style>
       band.frequency.exponentialRampToValueAtTime(2600, t + len * .7);
       band.frequency.exponentialRampToValueAtTime(700, t + len);
       vol.gain.setValueAtTime(.001, t);
-      vol.gain.exponentialRampToValueAtTime(.45, t + len * .65);
+      vol.gain.exponentialRampToValueAtTime(.9, t + len * .65);
       vol.gain.exponentialRampToValueAtTime(.001, t + len);
       src.connect(band).connect(vol).connect(ac.destination);
       src.start(t);
     },
     web() { thwip(); },
     hit() {
-      if (!ac || ac.state !== 'running') return;
-      // رنة «تمت العملية»: نغمتين زجاجيتين قصيرتين، التانية أعلى
-      tone('sine', 1175, 1175, .14, .35);
-      tone('sine', 2350, 2350, .08, .08);
-      tone('sine', 1760, 1760, .55, .4, .11);
-      tone('sine', 3520, 3520, .25, .07, .11);
+      if (!ac) return;
+      if (ac.state !== 'running') ac.resume();
+      // رنة «تم الدفع»: نغمتين صافيين ورا بعض، التانية أعلى وأطول
+      tone('sine', 1319, 1319, .12, .5);
+      tone('triangle', 2638, 2638, .07, .08);
+      tone('sine', 1976, 1976, .6, .55, .1);
+      tone('sine', 3952, 3952, .2, .07, .1);
     }
   };
 
