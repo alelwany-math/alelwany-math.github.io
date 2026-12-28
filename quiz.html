@@ -167,6 +167,7 @@ function show(){
     $("nameError").hidden=true;
     $("start").hidden=true;$("list").hidden=false;begin()};
   const picks=[],cards=[],uploads=[];
+  let unlock=()=>{};
   const line=(text,cls)=>{const d=el("div",text,cls);if(!/[\u0600-\u06FF]/.test(text))d.dir="ltr";return d};
   ex.questions.forEach((x,n)=>{
     const card=el("section","","q");card.append(el("h3",(n+1)+". "+x.q));
@@ -246,7 +247,17 @@ function show(){
     let n=find(cur,1);if(n<0)n=find(-1,1);
     if(n<0)finish();else open(n);
   }
-  function begin(){open(0);timer=setInterval(tick,250)}
+  // أثناء الامتحان: الطالب ما يقدرش يروح لأي صفحة تانية في الموقع لحد ما يسلّم
+  const lock=document.createElement("style");lock.textContent="header a{pointer-events:none}";
+  const block=e=>{if(e.target.closest("a"))e.preventDefault()};
+  const stay=()=>history.pushState(null,"",location.href); // زرار الرجوع بيفضل في الامتحان
+  const leaving=e=>{e.preventDefault();e.returnValue=""}; // تحذير لو حاول يقفل أو يعمل ريفريش
+  unlock=()=>{lock.remove();document.removeEventListener("click",block,true);removeEventListener("popstate",stay);removeEventListener("beforeunload",leaving)};
+  function begin(){
+    document.head.append(lock);document.addEventListener("click",block,true);
+    stay();addEventListener("popstate",stay);addEventListener("beforeunload",leaving);
+    open(0);timer=setInterval(tick,250);
+  }
   prev.onclick=()=>go(find(cur,-1));
   next.onclick=()=>go(find(cur,1));
   submit.onclick=()=>{
@@ -256,7 +267,7 @@ function show(){
     finish();
   };
   async function finish(){
-    if(!bar.isConnected)return;clearInterval(timer);nav.remove();submit.remove();bar.remove();cards.forEach(c=>c.card.hidden=false);$("score").hidden=false;
+    if(!bar.isConnected)return;unlock();clearInterval(timer);nav.remove();submit.remove();bar.remove();cards.forEach(c=>c.card.hidden=false);$("score").hidden=false;
     cards.forEach(c=>{if(c.field){c.field.disabled=true;const f=c.card.querySelector("input[type=file]");if(f){f.disabled=true;f.parentNode.hidden=true}}});
     if(uploads.length){$("score").textContent="بنرفع الصور... متقفلش الصفحة";await Promise.all(uploads)}
     // بيوحد الأرقام العربي والإنجليزي ويشيل المسافات والفواصل
