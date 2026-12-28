@@ -244,9 +244,11 @@ document.head.insertAdjacentHTML('beforeend', `<style>
     },
     hit() {
       if (!ac || ac.state !== 'running') return;
-      tone('sine', 190, 55, .3, .8);
-      tone('triangle', 880, 880, .35, .25, .04);
-      tone('triangle', 1318, 1318, .5, .22, .13);
+      // رنة «تمت العملية»: نغمتين زجاجيتين قصيرتين، التانية أعلى
+      tone('sine', 1175, 1175, .14, .35);
+      tone('sine', 2350, 2350, .08, .08);
+      tone('sine', 1760, 1760, .55, .4, .11);
+      tone('sine', 3520, 3520, .25, .07, .11);
     }
   };
 
