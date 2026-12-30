@@ -35,7 +35,6 @@
   .tw-drop i{width:2px;height:var(--h);background:#ffffff80}
   .tw-drop svg{width:52px;margin-top:-6px;filter:drop-shadow(0 0 6px #e81c2e)}
   @keyframes tw-drop{from{translate:0 -45px}to{translate:0 10px}}
-  @media(prefers-reduced-motion:reduce){.tw-drop{animation:none}}
   </style>`);
   const header = document.querySelector('header');
   if (!header) return;
@@ -83,7 +82,6 @@
   .card,.step,.q,#result,#start{animation:pop .65s var(--spring) backwards}
   .step:nth-child(2),.card:nth-child(2){animation-delay:.08s}.step:nth-child(3),.card:nth-child(3){animation-delay:.16s}
   @keyframes pop{from{opacity:0;transform:translateY(30px) scale(.9)}}
-  @media(prefers-reduced-motion:reduce){.card,.step,.q,#result,#start,.art span{animation:none}::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}}
   </style>`);
 })();
 
@@ -110,7 +108,6 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   .card,.step,.q,#result,#start{animation:pop .3s ease-out backwards}
   @keyframes pop{from{opacity:0;transform:translateY(10px)}}
   .art span{animation:f 7s ease-in-out infinite}
-  @media(prefers-reduced-motion:reduce){.card,.step,.q,#result,#start,.art span{animation:none}}
 </style>`);
 
 /* أماكن العناكب: يمين ووسط وشمال على كل المقاسات */
@@ -139,45 +136,12 @@ document.head.insertAdjacentHTML('beforeend', `<style>
     background:url("data:image/svg+xml,${encodeURIComponent(svg)}");animation:eq-move 30s linear infinite,eq-glow 2.5s ease-in-out infinite alternate}
   @keyframes eq-move{to{transform:translateY(420px)}}
   @keyframes eq-glow{from{opacity:.45}to{opacity:.95}}
-  @media(prefers-reduced-motion:reduce){header::before{animation:none}}
   </style>`);
-})();
-
-/* وقت أي حركة: خلفية الهيدر والعناكب تقف مكانها علشان الموبايلات الضعيفة */
-(() => {
-  document.head.insertAdjacentHTML('beforeend', '<style>.busy header::before,.busy .tw-drop,.busy .tw-drop *{animation-play-state:paused!important}</style>');
-  let timer;
-  // النسخة الخفيفة للموبايلات الضعيفة. للتجربة: ?lite=1 يشغلها و ?lite=0 يقفلها
-  let slow = false;
-  try {
-    const forced = new URLSearchParams(location.search).get('lite');
-    if (forced) localStorage.setItem('lite', forced);
-    const saved = localStorage.getItem('lite');
-    slow = saved ? saved === '1' : /Android/.test(navigator.userAgent) && navigator.deviceMemory <= 4;
-  } catch {}
-  window.lite = () => slow;
-  // بيقيس سرعة الرسم الفعلية: لو فريمات كتير اتأخرت يبقى الموبايل ضعيف
-  window.measure = ms => {
-    let first, last, frames = 0, late = 0;
-    const step = now => {
-      if (last) { frames++; if (now - last > 28) late++; }
-      first ??= now; last = now;
-      if (now - first < ms) return requestAnimationFrame(step);
-      let saved; try { saved = localStorage.getItem('lite'); } catch {}
-      if (!saved && frames && late / frames > .3) { slow = true; try { localStorage.setItem('lite', '1'); } catch {} }
-    };
-    requestAnimationFrame(step);
-  };
-  document.head.insertAdjacentHTML('beforeend', '<style>.lite-ghost,.lite-ghost *{box-shadow:none!important;text-shadow:none!important}</style>');
-  window.busy = ms => {
-    document.documentElement.classList.add('busy');
-    clearTimeout(timer); timer = setTimeout(() => document.documentElement.classList.remove('busy'), ms);
-  };
 })();
 
 /* انتقالات العنكبوت: شبكة عند البداية، وسؤال متعلق بخيط */
 (() => {
-  if (matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+  
   const make = (css, html = '') => {
     const d = document.createElement('div');
     d.setAttribute('aria-hidden', 'true'); d.style.cssText = css; d.innerHTML = html;
@@ -218,7 +182,6 @@ document.head.insertAdjacentHTML('beforeend', `<style>
     e.preventDefault(); e.stopImmediatePropagation();
     if (counting) return;
     counting = true; document.activeElement?.blur();
-    window.measure?.(1000);
     spin(form.querySelector('button').getBoundingClientRect(), () => {
       ready = true; form.requestSubmit();
     });
@@ -279,6 +242,12 @@ document.head.insertAdjacentHTML('beforeend', `<style>
       src.start(t);
     },
     web() { thwip(); },
+    // سحب البيانات: تكة لكل نقطة ونغمتها بتعلى، وآخر واحدة «بلوب»
+    suck(i, last) {
+      if (!ac) return;
+      if (last) tone('sine', 700, 220, .22, .5);
+      else tone('square', 900 + i * 130, 900 + i * 130, .045, .09);
+    },
     hit() {
       if (!ac) return;
       if (ac.state !== 'running') ac.resume();
@@ -301,60 +270,28 @@ document.head.insertAdjacentHTML('beforeend', `<style>
     const old = last; last = now;
     if (old) {
       thwip();
-      window.busy?.(900);
       const r = now.getBoundingClientRect(), ghost = old.cloneNode(true);
       ghost.hidden = false;
       ghost.querySelectorAll('input[type=file]').forEach(x => x.remove());
       ghost.style.cssText += `;position:fixed;left:${r.left}px;top:${r.top}px;width:${r.width}px;margin:0;z-index:50;pointer-events:none;animation:none`;
       ghost.setAttribute('aria-hidden', 'true');
-      // شبكة طرية: بتترمي وتتمرجح زي المطاط، والسؤال يتمط وهي بتسحبه
+      // شبكة سبايدر مان: خيوط من نقطة فوق بتتفرش على حرف المربع من غير ما تغطي الكلام
       const w = r.width, H = 130, n = 8, top = 18;
-      ghost.insertAdjacentHTML('beforeend', `<svg width="${w}" height="${H}" style="position:absolute;left:0;bottom:calc(100% - 12px);overflow:visible"><path fill="none" stroke="#e81c2e" stroke-width="1.8" stroke-linecap="round"/></svg>`);
-      const net = ghost.lastElementChild.firstElementChild;
-      document.body.append(ghost);
-      ghost.style.transformOrigin = '50% 0';
+      const end = i => [w * (.06 + .88 * i / n), H - (i === 0 || i === n ? 0 : 3)];
+      const on = (i, k) => { const [x, y] = end(i); return [w / 2 + (x - w / 2) * k, top + (y - top) * k]; };
       const f = v => v.map(c => c.toFixed(1)).join(' ');
-      const boing = u => u <= 0 ? 0 : u >= 1 ? 1 : 1 - Math.exp(-6 * u) * Math.cos(10 * u);
-      const draw = t => {
-        const shot = boing(t / 260), wob = Math.sin(t / 32) * 18 * Math.exp(-t / 210);
-        const joint = [w / 2 + wob, top];
-        const tips = Array.from({ length: n + 1 }, (_, i) => {
-          const x = w * (.06 + .88 * i / n), y = H - (i === 0 || i === n ? 0 : 3);
-          return [joint[0] + (x - joint[0]) * shot, joint[1] + (y - joint[1]) * shot];
-        });
-        const bend = tips.map((p, i) => [(joint[0] + p[0]) / 2 + wob * (i % 2 ? .8 : -.8), (joint[1] + p[1]) / 2 + 7]);
-        const on = (i, k) => [0, 1].map(j => (1 - k) * (1 - k) * joint[j] + 2 * (1 - k) * k * bend[i][j] + k * k * tips[i][j]);
-        let d = `M${w / 2} -900Q${f([w / 2 + wob * 3, -440])} ${f(joint)}`;
-        tips.forEach((p, i) => d += `M${f(joint)}Q${f(bend[i])} ${f(p)}`);
-        for (const k of [.3, .55, .76, .95]) {
-          d += `M${f(on(0, k))}`;
-          for (let i = 1; i <= n; i++) { const a = on(i - 1, k), c = on(i, k); d += `Q${f([(a[0] + c[0]) / 2, (a[1] + c[1]) / 2 + (7 + wob * .4) * k])} ${f(c)}`; }
-        }
-        net.setAttribute('d', d);
-      };
-      if (window.lite?.()) {
-        // خفيف: الشبكة تترسم مرة واحدة وتتحرك مع السؤال كقطعة واحدة
-        draw(2000);
-        ghost.classList.add('lite-ghost'); ghost.style.willChange = 'transform';
-        ghost.animate([{ transform: 'translate3d(0,0,0)' }, { transform: 'translate3d(0,12px,0)', offset: .3 }, { transform: `translate3d(0,${-(r.top + r.height + 180)}px,0)` }],
-          { duration: 420, easing: 'ease-in', fill: 'forwards' }).onfinish = () => ghost.remove();
-      } else {
-      draw(0);
-      let t0;
-      const frame = now => {
-        t0 ??= now;
-        const t = now - t0;
-        draw(t);
-        // لحظة ما تمسكه ينزل سنة، وبعدين يتمط ويتشد لفوق
-        const dip = Math.sin(Math.min(1, Math.max(0, (t - 130) / 110)) * Math.PI) * 14;
-        const p = Math.min(1, Math.max(0, (t - 220) / 260)), pull = p * p;
-        ghost.style.translate = `0 ${dip - pull * (r.top + r.height + 180)}px`;
-        const stretch = Math.sin(p * Math.PI) * .07;
-        ghost.style.transform = `scale(${1 - stretch},${1 + stretch})`;
-        t < 480 ? requestAnimationFrame(frame) : ghost.remove();
-      };
-      requestAnimationFrame(frame);
+      let net = `M${w / 2} -900V${top}`;
+      for (let i = 0; i <= n; i++) net += `M${w / 2} ${top}L${f(end(i))}l${i < n / 2 ? -9 : 9} 9M${f(end(i))}l0 11`;
+      for (const k of [.28, .5, .72, .92]) {
+        net += `M${f(on(0, k))}`;
+        for (let i = 0; i < n; i++) { const a = on(i, k), b = on(i + 1, k); net += `Q${f([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2 - 14 * k])} ${f(b)}`; }
       }
+      ghost.insertAdjacentHTML('beforeend', `<svg width="${w}" height="${H}" style="position:absolute;left:0;bottom:calc(100% - 12px);overflow:visible;transform-origin:50% 0 "><path d="${net}" fill="none" stroke="#e81c2e" stroke-width="1.8" stroke-linecap="round"/></svg>`);
+      document.body.append(ghost);
+      // الأول الشبكة تترمي على السؤال، وبعدين تسحبه
+      ghost.lastElementChild.animate([{ clipPath: 'inset(-900px 0 100% 0)' }, { clipPath: 'inset(-900px 0 -20px 0)' }], { duration: 140, easing: 'ease-in', fill: 'backwards' });
+      ghost.animate([{ translate: '0 0' }, { translate: '0 0', offset: .34 }, { translate: '0 16px', offset: .5 }, { translate: '0 -100vh' }], { duration: 460, easing: 'ease-in', fill: 'forwards' })
+        .onfinish = () => ghost.remove();
     }
     now.animate([
       { transform: 'translateY(-70px) rotate(-4deg)', opacity: 0 },
@@ -367,7 +304,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 /* فلترة الصفوف: الشبكة تسحب الكروت التانية لفوق، واللي راجع ينزل متعلق */
 (() => {
   const grid = document.getElementById('grid');
-  if (!grid || matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+  if (!grid) return;
   const net = w => {
     const H = 100, n = 8, top = 14;
     const end = i => [w * (.08 + .84 * i / n), H - 2];

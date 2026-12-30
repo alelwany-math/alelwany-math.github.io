@@ -57,7 +57,6 @@ header{background:radial-gradient(circle at 85% 10%,#4338ca 0,transparent 45%),r
 .art span:nth-child(4){left:20%;top:58%;animation-delay:-3s}
 .art span:nth-child(5){left:52%;top:62%;animation-delay:-4s}
 @keyframes f{50%{translate:0 -12px}}
-@media(prefers-reduced-motion:reduce){.art span{animation:none}html{scroll-behavior:auto}}
 .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:-72px;margin-bottom:44px}
 .step{background:#fff;border-radius:18px;padding:18px;box-shadow:0 12px 30px #111a3a1a}
 .step b{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:#eef0ff;color:#4338ca;margin-bottom:8px}
@@ -73,7 +72,6 @@ h2::after{content:"";display:block;width:60px;height:5px;border-radius:9px;backg
 .card{animation:in .5s ease backwards}
 @keyframes in{from{opacity:0;transform:translateY(16px)}}
 .card:active{translate:0 -5px;box-shadow:0 18px 36px #111a3a26}
-@media(prefers-reduced-motion:reduce){.card{animation:none}}
 nav{flex-wrap:wrap}
 .owner{display:inline-block;margin-inline-start:28px;color:#fff;font-size:20px;font-weight:800;white-space:nowrap}
 .wa{display:inline-flex;align-items:center;gap:8px;color:#fff;text-decoration:none;font-weight:800;white-space:nowrap}
@@ -94,7 +92,7 @@ nav{flex-wrap:wrap}
       <span class="badge">امتحانات رياضيات أونلاين</span>
       <h1><span>العلواني</span> في الرياضيات</h1>
       <p>امتحانات العلواني في الرياضيات في مكان واحد. اختار صفك، افتح الامتحان، وابدأ الحل.</p>
-      <a class="btn" href="#exams">ابدأ الامتحان</a> <a class="btn" href="#videos">الفيديوهات</a>
+      <a class="btn" href="#exams">ابدأ الامتحان</a>
      </div>
      <div class="art" aria-hidden="true"><span>∑</span><span>π</span><span>√</span><span>x²</span><span>÷</span></div>
     </div>
@@ -102,7 +100,6 @@ nav{flex-wrap:wrap}
 </header>
 <main class="wrap" id="exams">
   <section class="steps" aria-label="طريقة الاستخدام"><div class="step"><b>1</b><h3>اختار صفك</h3><p>حدد الصف أو ابحث باسم الامتحان.</p></div><div class="step"><b>2</b><h3>ادخل الامتحان</h3><p>افتح الامتحان من الموبايل أو الكمبيوتر.</p></div><div class="step"><b>3</b><h3>حل وراجع</h3><p>ركز في كل سؤال وراجع قبل ما تسلّم.</p></div></section>
-  <section id="videos" style="margin-bottom:40px"><h2>الفيديوهات</h2><div class="filters" id="vfilters"></div><div class="grid" id="vgrid" aria-live="polite"></div></section>
   <h2>الامتحانات</h2>
   <input id="q" type="search" placeholder="ابحث عن امتحان..." aria-label="ابحث عن امتحان">
   <div class="filters" id="filters"></div>
@@ -143,28 +140,8 @@ function load(){
 }
 $("q").oninput=()=>render();
 load();
-// الفيديوهات من videos.js: الطالب يختار صفه فتظهر فيديوهات الصف ده بس
-let vgrade="";
-function videos(){
-  const all=(window.VIDEOS||[]).filter(v=>!v.hidden).sort((a,b)=>a.id-b.id);
-  const grid=$("vgrid");grid.replaceChildren();
-  $("vfilters").replaceChildren(...[...new Set(all.map(v=>v.grade).filter(Boolean))].map(n=>{
-    const b=el("button",n);b.setAttribute("aria-pressed",n==vgrade);
-    b.onclick=()=>{vgrade=n;videos()};return b}));
-  const list=all.filter(v=>v.grade==vgrade);
-  if(!list.length){grid.append(el("div",all.length?"اختار صفك عشان تظهر الفيديوهات.":"لسه مفيش فيديوهات. تابعنا قريب.","empty"));return}
-  for(const v of list){
-    const card=el("article","","card"),n=(v.questions||[]).length;
-    card.append(el("small",v.grade+(n?" · "+n+" أسئلة داخل الفيديو":"")),el("h3",v.title));
-    const a=el("a","شوف الفيديو","btn");a.href="video.html?id="+v.id;
-    card.append(a);grid.append(card);
-  }
-}
-const vs=document.createElement("script");vs.src="videos.js?v="+Date.now();
-vs.onload=vs.onerror=videos;
-document.head.append(vs);
 </script>
-<script src="theme.js?v=12"></script>
+<script src="theme.js?v=19"></script>
 <script>document.getElementById("cloak").remove()</script>
 </body>
 </html>

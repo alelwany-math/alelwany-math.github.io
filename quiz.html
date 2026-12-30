@@ -50,7 +50,6 @@ header{background:radial-gradient(circle at 85% 10%,#4338ca 0,transparent 45%),r
 .art span:nth-child(4){left:20%;top:58%;animation-delay:-3s}
 .art span:nth-child(5){left:52%;top:62%;animation-delay:-4s}
 @keyframes f{50%{translate:0 -12px}}
-@media(prefers-reduced-motion:reduce){.art span{animation:none}html{scroll-behavior:auto}}
 .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:-72px;margin-bottom:44px}
 .step{background:#fff;border-radius:18px;padding:18px;box-shadow:0 12px 30px #111a3a1a}
 .step b{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:#eef0ff;color:#4338ca;margin-bottom:8px}
@@ -78,12 +77,10 @@ h2::after{content:"";display:block;width:60px;height:5px;border-radius:9px;backg
 #result{background:#fff;border-radius:18px;padding:18px;box-shadow:0 6px 20px #14213d12;text-align:center;font-size:22px;animation:in .5s ease backwards}
 .arc{animation:draw 1s ease backwards}
 @keyframes draw{from{stroke-dasharray:0 100}}
-@media(prefers-reduced-motion:reduce){.arc,#result{animation:none}}
 .q{animation:in .5s ease backwards}
 @keyframes in{from{opacity:0;transform:translateY(16px)}}
 .sending::after{content:"";display:block;width:28px;height:28px;margin:10px auto 0;border:4px solid #d5d9e4;border-top-color:#14213d;border-radius:50%;animation:spin .8s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
-@media(prefers-reduced-motion:reduce){.q{animation:none}}
 .q button.pick{background:#eef0ff;border-color:#4338ca}
 .q.missing{outline:3px solid #dc2626}
 .submit{display:block;width:100%;font:inherit;font-weight:800;border:0;cursor:pointer;margin-bottom:16px}
@@ -110,7 +107,6 @@ h2::after{content:"";display:block;width:60px;height:5px;border-radius:9px;backg
 .handin-menu>div{overflow:hidden;min-height:0;border-radius:24px;background:#e81c2e33}
 .handin-menu button{display:block;width:calc(100% - 24px);margin:12px;font:inherit;font-weight:800;cursor:pointer;padding:10px}
 .open .handin-menu{grid-template-rows:1fr;opacity:1;transform:none;margin-top:10px}
-@media(prefers-reduced-motion:reduce){.handin *{transition:none!important}}
 [hidden]{display:none!important}
 nav{flex-wrap:wrap}
 .owner{display:inline-block;margin-inline-start:28px;color:#fff;font-size:20px;font-weight:800;white-space:nowrap}
@@ -245,7 +241,6 @@ function show(){
   const svg=(cls,d)=>`<svg class="${cls}" viewBox="0 0 24 24">${d}</svg>`;
   const plane='<path d="M2 11.5 22 3l-6 18-5-7z"/><path d="M11 14 22 3"/>';
   icon.innerHTML=svg("paper",'<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4M9 11h7M9 14h7M9 17h4"/>')+svg("plane",plane);
-  const calm=matchMedia("(prefers-reduced-motion:reduce)").matches;
   // طيارة ورق بتطير من الزرار: لفة صغيرة وترجع، أو تطير برا الشاشة وقت التسليم
   function fly(away){
     const r=icon.getBoundingClientRect(),p=el("div","","flyer");p.setAttribute("aria-hidden","true");
@@ -317,121 +312,87 @@ function show(){
   next.onclick=()=>go(cur+1);
   submit.onclick=()=>toggle(!wrap.classList.contains("open"));
   more.onclick=()=>toggle(false);
-  // وقت التسليم: الامتحان بيتسلم أول ما يضغط، والشبكة الطرية بتتحرك فوقه
-  function softWeb(from){
-    const wa=document.querySelector("header .owner");
-    if(!wa)return;
-    const startY=scrollY, lite=window.lite?.();
-    if(lite)scrollTo({top:0,behavior:"instant"});
-    const layer=el("div");layer.setAttribute("aria-hidden","true");
-    layer.style.cssText="position:fixed;inset:0;z-index:97;overflow:hidden;pointer-events:none";
-    layer.innerHTML=`<svg width="100%" height="100%" style="position:absolute;inset:0"><path fill="none" stroke="#e81c2e" stroke-width="1.8" stroke-linecap="round"/></svg>`;
-    const svgEl=layer.firstElementChild, net=svgEl.firstElementChild;
-    // نسخة من الزرار في مكانه علشان الشبكة تمسكه
-    const ghost=el("div","تسليم الامتحان");
-    ghost.style.cssText=`position:absolute;left:${from.left}px;top:${from.top}px;width:${from.width}px;height:${from.height}px;display:grid;place-items:center;border-radius:999px;background:#e81c2e;color:#fff;font-weight:800`;
-    layer.insertBefore(ghost,svgEl);document.body.append(layer);
-    const NS="http://www.w3.org/2000/svg", count=7;
-    const dots=Array.from({length:count},()=>{const c=document.createElementNS(NS,"circle");
-      c.setAttribute("r","3.5");c.setAttribute("fill","#fff");c.setAttribute("stroke","#e81c2e");c.setAttribute("stroke-width","2");svgEl.append(c);return c});
-    const clamp=v=>Math.max(0,Math.min(1,v)), ease=v=>v*v*(3-2*v);
-    // مطاطية: تعدي المكان وترجع
-    const boing=u=>u<=0?0:u>=1?1:1-Math.exp(-6*u)*Math.cos(10*u);
-    const f=p=>p[0].toFixed(1)+" "+p[1].toFixed(1);
-    const bez=(a,c,b,k)=>[0,1].map(i=>(1-k)*(1-k)*a[i]+2*(1-k)*k*c[i]+k*k*b[i]);
-    let t0,hit=false;
-    window.sfx?.web();
-    const frame=now=>{
-      t0??=now;const t=(now-t0)*.775; // الحركة كلها ثانيتين
-      if(!lite)scrollTo({top:startY*(1-ease(clamp(t/450))),behavior:"instant"});
-      const br=wa.getBoundingClientRect(), head=[br.left+br.width/2,br.bottom-2];
-      const joint=[from.left+from.width/2,from.top-80];
-      const shot=lite?ease(clamp(t/300)):boing(t/420), back=ease(clamp((t-1050)/300));
-      const wob=lite?0:Math.sin(t/55)*26*Math.exp(-t/420)+Math.sin(t/90)*5;
-      const low=[head[0]+(joint[0]-head[0])*shot*(1-back), head[1]+(joint[1]-head[1])*shot*(1-back)];
-      const ctrl=[(head[0]+low[0])/2+wob*2,(head[1]+low[1])/2];
-      let d=`M${f(head)}Q${f(ctrl)} ${f(low)}`;
-      const spread=(lite?ease(clamp((t-180)/300)):boing((t-180)/480))*(1-clamp(back*1.8));
-      const tips=Array.from({length:count},(_,i)=>{
-        const e=[from.left+from.width*(.06+.88*i/(count-1)), from.top+from.height*(i%2?.82:.5)];
-        return [low[0]+(e[0]-low[0])*spread, low[1]+(e[1]-low[1])*spread];
-      });
-      const bends=tips.map((p,i)=>[(low[0]+p[0])/2+wob*(i%2?1:-1)*.7,(low[1]+p[1])/2+8]);
-      if(spread>.02){
-        tips.forEach((p,i)=>d+=`M${f(low)}Q${f(bends[i])} ${f(p)}`);
-        for(const k of [.4,.7,.97]){
-          d+=`M${f(bez(low,bends[0],tips[0],k))}`;
-          for(let i=1;i<count;i++){const x=bez(low,bends[i-1],tips[i-1],k),y=bez(low,bends[i],tips[i],k);
-            d+=`Q${f([(x[0]+y[0])/2,(x[1]+y[1])/2+(9+wob*.4)*k])} ${f(y)}`}
-        }
-      }
-      if(net.getAttribute("d")!==d)net.setAttribute("d",d);
-      dots.forEach((c,i)=>{
-        const u=clamp((t-420-((i*3)%count)*40)/430);
-        const p=u<.4?bez(tips[i],bends[i],low,u/.4):bez(low,ctrl,head,ease((u-.4)/.6));
-        c.setAttribute("cx",p[0]);c.setAttribute("cy",p[1]);c.setAttribute("opacity",u>0&&u<1?1:0);
-      });
-      // الزرار بيتهز زي الجيلي لما الشبكة تمسكه، وبعدين يختفي
-      const s=lite||t<260?0:Math.sin((t-260)/55)*.14*Math.exp(-(t-260)/190);
-      ghost.style.transform=`scale(${1+s},${1-s})`;
-      ghost.style.opacity=1-clamp((t-850)/300);
-      // أول دفعة وصلت: الرنة والتوهج
-      if(!hit&&t>=850){hit=true;reach()}
-      if(t<1350)requestAnimationFrame(frame);else layer.remove();
-    };
-    // أول دفعة وصلت: الرنة ونفس حركة الهالة القديمة على الاسم
-    function reach(){
+  // وقت التسليم: جدار إزاز أحمر، وشبكة مطاطية من اسم المستر بتسحب الإجابات
+  function flyToChat(done){
+    const W=innerWidth, H=innerHeight, font=getComputedStyle(document.querySelector("header .owner")||document.body).fontFamily;
+    const layer=(css,z)=>{const d=el("div");d.setAttribute("aria-hidden","true");d.style.cssText=`position:fixed;z-index:${z};`+css;document.body.append(d);return d};
+    // إزاز من غير blur علشان الأجهزة الضعيفة
+    const glass=layer("inset:0;background:linear-gradient(115deg,transparent 30%,#ffffff1f 42%,transparent 54%,#ffffff12 62%,transparent 70%),radial-gradient(circle at 50% 35%,#5c0810f5,#1c0205fc);box-shadow:inset 0 0 0 2px #ff1f3355",200);
+    glass.animate([{opacity:0},{opacity:1}],{duration:250});
+    // زرار التسليم بينزل لمكانه في المشهد
+    const r=submit.getBoundingClientRect(), bw=Math.min(r.width,W-40), bx=(W-bw)/2, by=H*.66, bh=r.height;
+    const box=layer(`left:${bx}px;top:${by}px;width:${bw}px;margin:0;transform-origin:50% 100%`,201);box.className="handin";
+    const copy=submit.cloneNode(true);copy.disabled=false;copy.style.width="100%";box.append(copy);
+    box.animate([{translate:`${r.left-bx}px ${r.top-by}px`},{translate:"0 0"}],{duration:250,easing:"ease-out"});
+    // اسم المستر في هالة صغيرة في النص (من غير صوت)
+    const cy=H*.3, NS="http://www.w3.org/2000/svg";
+    const pill=layer(`left:50%;top:${cy}px;translate:-50% -50%;padding:8px 18px;border-radius:999px;white-space:nowrap;color:#fff;font:800 18px ${font};background:linear-gradient(160deg,#ffffff4d,#ffffff0f 48%,#e81c2e66);box-shadow:0 0 0 1px #ff1f33,0 0 14px #ff1f33`,203);
+    pill.textContent="أ. أحمد علواني";
+    pill.animate([{scale:0},{scale:1.15},{scale:1}],{duration:250,delay:50,fill:"backwards"});
+    const net=document.createElementNS(NS,"svg");net.setAttribute("aria-hidden","true");net.style.cssText="position:fixed;inset:0;width:100%;height:100%;z-index:202;pointer-events:none;overflow:visible";
+    const path=document.createElementNS(NS,"path");path.style.cssText="fill:none;stroke:#fff;stroke-width:1.4;stroke-linecap:round;opacity:.92";net.append(path);
+    const dots=Array.from({length:10},()=>{const c=document.createElementNS(NS,"circle");c.setAttribute("r",4.5);c.setAttribute("fill","#fff");c.style.display="none";net.append(c);return c});
+    document.body.append(net);
+    const clamp=v=>Math.max(0,Math.min(1,v));
+    // ارتداد مطاطي
+    const elastic=u=>u<=0?0:u>=1?1:1-Math.exp(-5*u)*Math.cos(11*u);
+    const START=200, DOTS=850, TRAVEL=350, GAP=60, FIRST=DOTS+TRAVEL, LAST=FIRST+GAP*9, END=LAST+560;
+    const ends=[[0,0],[.25,0],[.5,0],[.75,0],[1,0],[1,1],[.5,1],[0,1]];
+    let t0,shot=false,got=0;
+    const grow=()=>{
       window.sfx?.hit();
-      // دايناميك آيلاند: كبسولة بتطلع من الاسم وتتمدد فوق الرقم بس، وبعدين ترجع
-      const phone=document.querySelector("header .wa")||wa;
-      const o=wa.getBoundingClientRect(), n=phone.getBoundingClientRect();
-      const x=Math.min(o.left,n.left)-6, y=Math.min(o.top,n.top)-6;
-      const full={left:x,top:y,width:Math.max(o.right,n.right)+6-x,height:Math.max(o.bottom,n.bottom)+6-y};
-      const cs=getComputedStyle(wa), pill=el("div",wa.textContent);
-      pill.setAttribute("aria-hidden","true");
-      pill.style.cssText=`position:absolute;z-index:98;display:grid;place-items:center;overflow:hidden;white-space:nowrap;pointer-events:none;background:linear-gradient(160deg,#ffffff4d,#ffffff0f 48%,#e81c2e40);color:#fff;border-radius:999px;font-family:${cs.fontFamily};font-size:${cs.fontSize};font-weight:800`;
-      for(const p of ["backdrop-filter","-webkit-backdrop-filter"])pill.style.setProperty(p,"blur(14px) saturate(1.8)","important");
-      if(lite)for(const p of ["backdrop-filter","-webkit-backdrop-filter"])pill.style.removeProperty(p);
-      if(lite)pill.style.backgroundColor="#140a0ee6";
-      document.body.append(pill);wa.style.visibility="hidden";
-      // حركة زنبركية: بتعدي المقاس حاجة بسيطة وتستقر بنعومة
+      navigator.vibrate?.([150,30,110,40,80,50,55,60,35,70,20]);
+      // نفس حركة الهالة الأصلية: تكبر بزنبرك، تفضل منورة، وترجع
       const spring=(t,z,w)=>{const d=w*Math.sqrt(1-z*z);return 1-Math.exp(-z*w*t)*(Math.cos(d*t)+z*w/d*Math.sin(d*t))};
-      const open=360,close=520,time=850,keys=[];
+      const close=LAST-FIRST, time=close+450, keys=[];
       for(let i=0;i<=144;i++){
-        const ms=time*i/144;
-        const p=i===144?0:ms<close?spring(ms/1000,.68,19):1-spring((ms-close)/1000,.9,22);
-        const mix=(from,to)=>from+(to-from)*p;
-        // التوهج بينبض وهي مفتوحة
-        const g=Math.max(0,Math.min(1,p)), beat=1+.25*Math.sin(Math.max(0,ms-open/2)/110);
-        const r=v=>(v*g*beat).toFixed(1)+"px";
-        keys.push({
-          left:mix(o.left,full.left)+scrollX+"px",top:mix(o.top,full.top)+scrollY+"px",
-          width:mix(o.width,full.width)+"px",height:mix(o.height,full.height)+"px",
-          fontSize:parseFloat(cs.fontSize)*(1+.3*p)+"px",
-          boxShadow:`0 0 0 ${(2*g).toFixed(1)}px #ff1f33, 0 0 ${r(14)} ${r(4)} #ff1f33, 0 0 ${r(36)} ${r(8)} #ff0033aa, 0 0 ${r(64)} ${r(10)} #b3001b80, inset 0 1px 2px #ffffffd0, inset 0 -8px 16px #ff1f3366, inset 0 0 0 1px #ffffff55`,
-          textShadow:`0 0 ${r(10)} #ff1f33`});
+        const ms=time*i/144, p=i===144?0:ms<close?spring(ms/1000,.68,19):1-spring((ms-close)/1000,.9,22);
+        const g=clamp(p), beat=1+.25*Math.sin(ms/110), v=n=>(n*g*beat).toFixed(1)+"px";
+        keys.push({scale:1+.6*p,boxShadow:`0 0 0 ${(1+g).toFixed(1)}px #ff1f33, 0 0 ${v(14)} ${v(4)} #ff1f33, 0 0 ${v(36)} ${v(8)} #ff0033aa, 0 0 ${v(64)} ${v(10)} #b3001b80`});
       }
-      // الرقم بيختفي تحت الزجاج علشان ما يبانش من وراه
-      if(phone!==wa)phone.animate([{opacity:1},{opacity:0,offset:.1},{opacity:0,offset:.75},{opacity:1,offset:.9},{opacity:1}],{duration:time});
-      // خفيف: توهج طبقة واحدة من غير ظل على الكلام
-      if(lite)keys.forEach((k,i)=>{delete k.textShadow;k.boxShadow=i===keys.length-1?"0 0 0 0 #ff1f33":"0 0 0 2px #ff1f33, 0 0 18px 4px #ff1f33"});
-      pill.animate(keys,{duration:time,easing:"linear",fill:"forwards"}).onfinish=()=>{
-        pill.remove();wa.style.visibility="";
-        ($("result").hidden?$("score"):$("result")).scrollIntoView({behavior:"smooth",block:"center"});
-      };
-    }
+      pill.animate(keys,{duration:time,easing:"linear"});
+    };
+    const frame=now=>{
+      t0??=now;const t=now-t0;
+      const ax=W/2, ay=cy+18, out=1-clamp((t-LAST-100)/250);
+      const reach=elastic((t-START)/450)*out, spread=elastic((t-START-280)/400)*out;
+      // المربع بيتشد لفوق وهو بيتسحب
+      const pull=t>DOTS&&t<LAST?Math.abs(Math.sin((t-DOTS)/80)):0;
+      box.style.transform=`scaleY(${1+.12*pull})`;
+      const top=by-bh*.12*pull;
+      if(t>=START&&!shot){shot=true;window.sfx?.web()}
+      const P=([u,v])=>[bx+u*bw, v?by+bh:top];
+      let d="";
+      if(reach>.01){
+        const tips=ends.slice(0,5).map(e=>{const [x,y]=P(e);return [ax+(x-ax)*reach, ay+(y-ay)*reach]});
+        const wob=14*Math.exp(-Math.max(0,t-START)/500)*Math.sin(t/45);
+        tips.forEach(([x,y])=>d+=`M${ax} ${ay}Q${(ax+x)/2+wob} ${(ay+y)/2} ${x} ${y}`);
+        // خيوط عرضية بين الخيوط النازلة
+        for(const k of [.35,.6,.82]) tips.forEach(([x,y],i)=>{const q=[ax+(x-ax)*k, ay+(y-ay)*k];
+          if(!i)d+=`M${q}`;else{const [px,py]=tips[i-1];d+=`Q${(ax+(px-ax)*k+q[0])/2} ${(ay+(py-ay)*k+q[1])/2+10*k} ${q}`}});
+      }
+      if(spread>.01){
+        // الشبكة بتتفرش على المربع كله
+        const mx=bx+bw/2, my=(top+by+bh)/2;
+        for(const k of [1,.66,.33]){const q=ends.map(e=>{const [x,y]=P(e);return [mx+(x-mx)*spread*k, my+(y-my)*spread*k]});
+          d+=`M${q[0]}`+q.map((_,i)=>{const n=q[(i+1)%q.length];return `Q${(q[i][0]+n[0])/2*.85+mx*.15} ${(q[i][1]+n[1])/2*.85+my*.15} ${n}`}).join("")}
+        ends.forEach(e=>{const [x,y]=P(e);d+=`M${mx} ${my}L${mx+(x-mx)*spread} ${my+(y-my)*spread}`});
+      }
+      path.setAttribute("d",d||"M0 0");
+      // النقط البيضا بتطلع من الشبكة للاسم
+      dots.forEach((c,i)=>{
+        const u=(t-DOTS-i*GAP)/TRAVEL, on=u>0&&u<1;c.style.display=on?"":"none";
+        if(on){const [x,y]=P(ends[i%5]), k=u*u;c.setAttribute("cx",x+(ax-x)*k);c.setAttribute("cy",y+(ay-y)*k)}
+      });
+      while(got<10&&t>=FIRST+got*GAP){if(!got)grow();window.sfx?.suck(got,got===9);got++}
+      if(t<END)requestAnimationFrame(frame);
+      else{[glass,box,pill,net].forEach(n=>n.remove());scrollTo({top:0,behavior:"instant"});done()}
+    };
     requestAnimationFrame(frame);
   }
   yes.onclick=()=>{
-    if(calm){finish();return}
     yes.disabled=more.disabled=submit.disabled=true;
-    clearInterval(timer);document.querySelectorAll(".flyer").forEach(f=>f.remove());
-    const from=submit.getBoundingClientRect(); // مكان الزرار قبل ما يختفي
-    window.busy?.(2600);
-    finish(); // التسليم على طول
-    // الأسئلة اللي برا الشاشة ما تترسمش، والشبكة تبدأ بعد ما الصفحة تخلص رسم
-    document.querySelectorAll("#list .q").forEach(c=>{c.style.contentVisibility="auto";c.style.containIntrinsicSize="auto 420px"});
-    requestAnimationFrame(()=>requestAnimationFrame(()=>softWeb(from)));
+    clearInterval(timer);document.querySelectorAll(".flyer").forEach(f=>f.remove());flyToChat(finish);
   };
   async function finish(){
     if(!bar.isConnected)return;unlock();cards.forEach(c=>c.note&&c.note.remove());clearInterval(timer);nav.remove();wrap.remove();bar.remove();cards.forEach(c=>c.card.hidden=false);$("score").hidden=false;
@@ -467,7 +428,7 @@ function show(){
 }
 const sc=document.createElement("script");sc.src="exam"+(id||0)+".js?v="+Date.now();sc.onload=sc.onerror=show;document.head.append(sc);
 </script>
-<script src="theme.js?v=20"></script>
+<script src="theme.js?v=19"></script>
 <script>document.getElementById("cloak").remove()</script>
 </body>
 </html>
