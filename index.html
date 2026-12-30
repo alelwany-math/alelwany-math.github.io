@@ -80,6 +80,16 @@ nav{flex-wrap:wrap}
 .wa{display:inline-flex;align-items:center;gap:8px;color:#fff;text-decoration:none;font-weight:800;white-space:nowrap}
 .wa i{display:grid;place-items:center;width:34px;height:34px;border-radius:9px;background:#25d366}
 .wa img{filter:brightness(0) invert(1)}
+/* كارت الامتحان والفيديو: زجاج سائل من غير البار المنقط */
+article.card{padding:16px;gap:14px;border-radius:30px}
+article.card::before{content:none}
+.chead{display:flex;align-items:center;gap:12px;align-self:stretch}
+.cicon{flex:none;width:52px;height:52px;border-radius:50%;display:grid;place-items:center;font-size:26px;font-weight:800;direction:ltr;background:linear-gradient(160deg,#ffffff3d,#ffffff0a 50%,#e81c2e33);box-shadow:inset 0 1px 2px #ffffffa0,inset 0 -8px 16px #e81c2e40}
+.chead h3{font-size:17px;line-height:1.6}
+.chead small{display:block}
+article.card .btn{background:linear-gradient(160deg,#ffffff3d,#ffffff0a 50%,#e81c2e66),#141419!important}
+/* الموبايل الضعيف: من غير الظل الخارجي */
+html.lite article.card,html.lite article.card .btn{box-shadow:inset 0 1px 2px #ffffffa0,inset 0 -8px 16px #e81c2e40!important}
 </style>
 <link rel="manifest" href="manifest.json?v=6">
 <meta name="theme-color" content="#0b0b0e">
@@ -118,6 +128,16 @@ const EXAMS=[];
 let exams=EXAMS;
 const $=id=>document.getElementById(id);
 function el(tag,text,cls){const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e}
+// الموبايل الضعيف (نفس شرط theme.js)
+const forcedLite=new URLSearchParams(location.search).get("lite");
+if(forcedLite==="1"||(forcedLite!=="0"&&((navigator.deviceMemory||8)<=4||(!/iPhone|iPad/.test(navigator.userAgent)&&(navigator.hardwareConcurrency||8)<=4))))document.documentElement.classList.add("lite");
+// رأس الكارت: دايرة فيها رقم الامتحان أو الفيديو
+function head(num,title,info){
+  const box=el("div","","chead"),text=el("div");
+  text.append(el("h3",title),el("small",info));
+  box.append(el("span",String(num),"cicon"),text);
+  return box;
+}
 function render(msg){
   const grid=$("grid");grid.replaceChildren();
   const q=$("q").value.trim();
@@ -125,7 +145,7 @@ function render(msg){
   if(!list.length){grid.append(el("div",msg||(exams.length?"مفيش امتحان بالاسم ده.":"لسه مفيش امتحانات. تابعنا قريب."),"empty"));return}
   for(const e of list){
     const card=el("article","","card");
-    card.append(el("small",e.grade+" · "+e.questions.length+" أسئلة"),el("h3",e.title));
+    card.append(head(e.id,e.title,e.grade+" · "+e.questions.length+" أسئلة"));
     const a=el("a","ادخل الامتحان","btn");a.href="quiz.html?id="+e.id;
     card.append(a);grid.append(card);
   }
@@ -168,7 +188,7 @@ function videos(){
   if(!list.length){grid.append(el("div",all.length?"اختار صفك عشان تظهر الفيديوهات.":"لسه مفيش فيديوهات. تابعنا قريب.","empty"));return}
   for(const v of list){
     const card=el("article","","card"),n=(v.questions||[]).length;
-    card.append(el("small",v.grade+(n?" · "+n+" أسئلة داخل الفيديو":"")),el("h3",v.title));
+    card.append(head(v.id,v.title,v.grade+(n?" · "+n+" أسئلة داخل الفيديو":"")));
     const a=el("a","شوف الفيديو","btn");a.href="video.html?id="+v.id;
     card.append(a);grid.append(card);
   }
