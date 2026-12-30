@@ -286,18 +286,35 @@ document.head.insertAdjacentHTML('beforeend', `<style>
         net += `M${f(on(0, k))}`;
         for (let i = 0; i < n; i++) { const a = on(i, k), b = on(i + 1, k); net += `Q${f([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2 - 14 * k])} ${f(b)}`; }
       }
-      ghost.insertAdjacentHTML('beforeend', `<svg width="${w}" height="${H}" style="position:absolute;left:0;bottom:calc(100% - 12px);overflow:visible;transform-origin:50% 0 "><path d="${net}" fill="none" stroke="#e81c2e" stroke-width="1.8" stroke-linecap="round"/></svg>`);
+      ghost.insertAdjacentHTML('beforeend', `<svg width="${w}" height="${H}" style="position:absolute;left:0;bottom:calc(100% - 17px);overflow:visible;transform-origin:50% 0 "><path d="${net}" fill="none" stroke="#e81c2e" stroke-width="1.8" stroke-linecap="round"/></svg>`);
       document.body.append(ghost);
-      // الأول الشبكة تترمي على السؤال، وبعدين تسحبه
-      ghost.lastElementChild.animate([{ clipPath: 'inset(-900px 0 100% 0)' }, { clipPath: 'inset(-900px 0 -20px 0)' }], { duration: 140, easing: 'ease-in', fill: 'backwards' });
-      ghost.animate([{ translate: '0 0' }, { translate: '0 0', offset: .34 }, { translate: '0 16px', offset: .5 }, { translate: '0 -100vh' }], { duration: 460, easing: 'ease-in', fill: 'forwards' })
+      // مرونة من غير إعادة رسم: الشبكة مرسومة مرة واحدة، والحركة كلها transform
+      const web = ghost.lastElementChild;
+      web.style.willChange = ghost.style.willChange = 'transform';
+      web.animate([
+        { transform: 'scale(.15,0)' },
+        { transform: 'scale(1.1,1.35)', offset: .2 },
+        { transform: 'scale(.92,.78) skewX(5deg)', offset: .33 },
+        { transform: 'scale(1.06,1.2) skewX(-4deg)', offset: .46 },
+        { transform: 'scale(.97,.9) skewX(2.5deg)', offset: .58 },
+        { transform: 'scale(1,1.22)', offset: .72 },
+        { transform: 'scale(.94,1.1) skewX(-2deg)', offset: .86 },
+        { transform: 'none' }], { duration: 660, easing: 'linear' });
+      ghost.animate([
+        { transform: 'none' },
+        { transform: 'none', offset: .2 },
+        { transform: 'translateY(16px) scale(1.02,.97)', offset: .33 },
+        { transform: 'translateY(-6px) scale(.99,1.02)', offset: .46 },
+        { transform: 'translateY(22px) scale(1.03,.95)', offset: .6, easing: 'cubic-bezier(.5,0,.9,.4)' },
+        { transform: 'translateY(-100vh) scale(.94,1.1)' }], { duration: 660, fill: 'forwards' })
         .onfinish = () => ghost.remove();
     }
     now.animate([
-      { transform: 'translateY(-70px) rotate(-4deg)', opacity: 0 },
-      { transform: 'translateY(8px) rotate(2.5deg)', opacity: 1, offset: .55 },
-      { transform: 'translateY(-3px) rotate(-1deg)', offset: .78 },
-      { transform: 'none' }], { duration: 420, delay: old ? 300 : 0, easing: 'ease-out', fill: 'backwards' });
+      { transform: 'translateY(-70px) scale(.96,1.06)', opacity: 0 },
+      { transform: 'translateY(10px) scale(1.03,.96)', opacity: 1, offset: .5 },
+      { transform: 'translateY(-6px) scale(.99,1.02)', offset: .7 },
+      { transform: 'translateY(2px) scale(1.005,.995)', offset: .86 },
+      { transform: 'none' }], { duration: 480, delay: old ? 420 : 0, easing: 'ease-out', fill: 'backwards' });
   }).observe(list, { subtree: true, attributes: true, attributeFilter: ['hidden'] });
 })();
 
