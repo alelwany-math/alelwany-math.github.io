@@ -326,7 +326,8 @@ function show(){
     box.animate([{translate:`${r.left-bx}px ${r.top-by}px`},{translate:"0 0"}],{duration:220,easing:"ease-out"});
     showPage(false);
     const py=Math.max(56,H*.09);
-    const pill=layer("div",`z-index:203;box-sizing:border-box;display:grid;place-items:center;left:50%;top:${py}px;translate:-50% -50%;padding:8px 18px;border-radius:999px;white-space:nowrap;color:#fff;font:800 20px ${font};background:linear-gradient(160deg,#5a5557,#2a2024 55%,#4a1019)`);
+    const pill=layer("div",`z-index:203;box-sizing:border-box;display:grid;place-items:center;left:50%;top:${py}px;translate:-50% -50%;padding:8px 18px;border-radius:999px;white-space:nowrap;color:#fff;font:800 20px ${font};background:linear-gradient(160deg,#ffffff4d,#ffffff0f 48%,#e81c2e40);box-shadow:inset 0 1px 2px #ffffffd0,inset 0 -8px 16px #ff1f3366,inset 0 0 0 1px #ffffff55`);
+    for(const k of ["backdrop-filter","-webkit-backdrop-filter"])pill.style.setProperty(k,"blur(14px) saturate(1.8)","important");
     pill.textContent="أ. أحمد علواني";
     const NS="http://www.w3.org/2000/svg", net=document.createElementNS(NS,"svg");
     net.setAttribute("aria-hidden","true");net.style.cssText="position:fixed;inset:0;width:100%;height:100%;z-index:202;pointer-events:none;overflow:visible";
@@ -348,12 +349,12 @@ function show(){
         const ms=time*i/90, end=i===90;
         const pw=end?0:spring(ms,.72,16)-spring(ms-hold,.82,17);
         const ph=end?0:spring(ms-30,.65,17)-spring(ms-hold,.8,18);
-        keys.push({width:w0+(W-20-w0)*pw+"px",height:h0+14*ph+"px"});
+        // نفس توهج الهالة الأصلية ونبضها
+        const g=Math.max(0,Math.min(1,pw)), beat=1+.25*Math.sin(Math.max(0,ms-180)/110), r=v=>(v*g*beat).toFixed(1)+"px";
+        keys.push({width:w0+(W-20-w0)*pw+"px",height:h0+14*ph+"px",
+          boxShadow:`0 0 0 ${(2*g).toFixed(1)}px #ff1f33, 0 0 ${r(14)} ${r(4)} #ff1f33, 0 0 ${r(36)} ${r(8)} #ff0033aa, 0 0 ${r(64)} ${r(10)} #b3001b80, inset 0 1px 2px #ffffffd0, inset 0 -8px 16px #ff1f3366, inset 0 0 0 1px #ffffff55`,
+          textShadow:`0 0 ${r(10)} #ff1f33`});
       }
-      // التوهج ثابت وبيظهر ويختفي بنعومة، أخف على الموبايل من رسمه من جديد كل لحظة
-      pill.style.transition="box-shadow .3s ease";
-      pill.style.boxShadow="0 0 0 2px #ff1f33,0 0 18px 4px #ff1f33,0 0 44px 8px #ff0033aa,inset 0 1px 2px #ffffffd0,inset 0 -8px 16px #ff1f3366";
-      setTimeout(()=>pill.style.boxShadow="none",hold);
       pill.animate(keys,{duration:time,easing:"linear"});
     };
     const frame=now=>{
