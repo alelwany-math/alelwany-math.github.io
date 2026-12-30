@@ -318,10 +318,10 @@ function show(){
   submit.onclick=()=>toggle(!wrap.classList.contains("open"));
   more.onclick=()=>toggle(false);
   // وقت التسليم: الامتحان بيتسلم أول ما يضغط، والشبكة الطرية بتتحرك فوقه
-  function softWeb(){
+  function softWeb(from){
     const wa=document.querySelector("header .owner");
     if(!wa)return;
-    const from=submit.getBoundingClientRect(), startY=scrollY;
+    const startY=scrollY;
     const layer=el("div");layer.setAttribute("aria-hidden","true");
     layer.style.cssText="position:fixed;inset:0;z-index:97;overflow:hidden;pointer-events:none";
     layer.innerHTML=`<svg width="100%" height="100%" style="position:absolute;inset:0"><path fill="none" stroke="#e81c2e" stroke-width="1.8" stroke-linecap="round"/></svg>`;
@@ -421,7 +421,12 @@ function show(){
     if(calm){finish();return}
     yes.disabled=more.disabled=submit.disabled=true;
     clearInterval(timer);document.querySelectorAll(".flyer").forEach(f=>f.remove());
-    softWeb();finish(); // الأول ناخد مكان الزرار، وبعدين نسلّم على طول
+    const from=submit.getBoundingClientRect(); // مكان الزرار قبل ما يختفي
+    window.busy?.(2600);
+    finish(); // التسليم على طول
+    // الأسئلة اللي برا الشاشة ما تترسمش، والشبكة تبدأ بعد ما الصفحة تخلص رسم
+    document.querySelectorAll("#list .q").forEach(c=>{c.style.contentVisibility="auto";c.style.containIntrinsicSize="auto 420px"});
+    requestAnimationFrame(()=>requestAnimationFrame(()=>softWeb(from)));
   };
   async function finish(){
     if(!bar.isConnected)return;unlock();cards.forEach(c=>c.note&&c.note.remove());clearInterval(timer);nav.remove();wrap.remove();bar.remove();cards.forEach(c=>c.card.hidden=false);$("score").hidden=false;
@@ -457,7 +462,7 @@ function show(){
 }
 const sc=document.createElement("script");sc.src="exam"+(id||0)+".js?v="+Date.now();sc.onload=sc.onerror=show;document.head.append(sc);
 </script>
-<script src="theme.js?v=18"></script>
+<script src="theme.js?v=19"></script>
 <script>document.getElementById("cloak").remove()</script>
 </body>
 </html>

@@ -143,6 +143,16 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   </style>`);
 })();
 
+/* وقت أي حركة: خلفية الهيدر والعناكب تقف مكانها علشان الموبايلات الضعيفة */
+(() => {
+  document.head.insertAdjacentHTML('beforeend', '<style>.busy header::before,.busy .tw-drop,.busy .tw-drop *{animation-play-state:paused!important}</style>');
+  let timer;
+  window.busy = ms => {
+    document.documentElement.classList.add('busy');
+    clearTimeout(timer); timer = setTimeout(() => document.documentElement.classList.remove('busy'), ms);
+  };
+})();
+
 /* انتقالات العنكبوت: شبكة عند البداية، وسؤال متعلق بخيط */
 (() => {
   if (matchMedia('(prefers-reduced-motion:reduce)').matches) return;
@@ -268,6 +278,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
     const old = last; last = now;
     if (old) {
       thwip();
+      window.busy?.(900);
       const r = now.getBoundingClientRect(), ghost = old.cloneNode(true);
       ghost.hidden = false;
       ghost.querySelectorAll('input[type=file]').forEach(x => x.remove());
