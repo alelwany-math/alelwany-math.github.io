@@ -367,7 +367,7 @@ function show(){
     // رعشة بعد كل شدة وبتهدى بالتدريج
     const jolt=a=>a<=0?0:Math.exp(-a/240)*Math.sin(a/28);
     // المواعيد بالملي ثانية: كل صوت بيبدأ بعد اللي قبله
-    const SHOT=80, PULL=550, TRAVEL=450, GAP=110, FIRST=PULL+TRAVEL, LAST=FIRST+GAP*9, DING=LAST+70, END=3300;
+    const SHOT=80, PULL=550, TRAVEL=450, GAP=85, FIRST=PULL+TRAVEL, LAST=FIRST+GAP*9, DING=LAST+70, END=3000;
     // موبايل ضعيف؟ ذاكرة 4 جيجا أو أقل، أو 4 أنوية أو أقل، أو الفريمات طلعت بطيئة أثناء المشهد
     // للتجربة: ضيف lite=1 أو lite=0 في آخر رابط الصفحة
     const forced=new URLSearchParams(location.search).get("lite");
@@ -375,7 +375,7 @@ function show(){
     let t0,shot=false,pulled=false,grown=false,rang=false;
     // زي الدايناميك آيلاند: بتكبر بنعومة طول ما البابلز داخلة، وتصغر بنعومة لما تخلص
     const grow=()=>{
-      const w0=pill.offsetWidth, h0=pill.offsetHeight, time=END-FIRST-120, rise=LAST-FIRST+150, hold=DING-FIRST+220, keys=[];
+      const w0=pill.offsetWidth, h0=pill.offsetHeight, rise=LAST-FIRST+60, hold=DING-FIRST+80, time=hold+550, keys=[];
       // منحنى ناعم: بيبدأ بالراحة وينتهي بالراحة
       const ease=u=>{u=Math.max(0,Math.min(1,u));return u*u*u*(u*(u*6-15)+10)};
       pill.style.top=py-h0/2+"px";pill.style.translate="-50% 0";pill.style.background="#000";
@@ -405,29 +405,46 @@ function show(){
       const low=mix(head,joint,down*(1-clamp(back*2-1)));
       const sway=34*Math.exp(-Math.max(0,t-SHOT)/450)*Math.sin(t/45)+22*q+2*hum;
       let d=back<1?`M${f(head)}Q${f([W/2+sway,(head[1]+low[1])/2])} ${f(low)}`:"";
-      // نقط على حرف الزرار نفسه (كبسولة) علشان الشبكة ما تطلعش براه
-      const N=20, sx=1+.09*q, sy=1-.14*q, R=bh/2, L=Math.max(0,bw-bh), P=2*L+2*Math.PI*R;
+      // الشبكة على حواف الزرار نفسه (كبسولة)، وبتتمط وتترج معاه
+      const N=20, R=bh/2, L=Math.max(0,bw-bh), P=2*L+2*Math.PI*R, cy=by+R;
+      const jelly=a=>a<=0?0:Math.exp(-a/430)*Math.sin(a/48);
+      const j=jelly(t-SHOT-240)+.7*jelly(t-PULL)+.5*jelly(t-LAST);
+      const wave=a=>a<=0?0:Math.exp(-a/600)*Math.min(1,a/120);
+      const amp=.07*Math.max(wave(t-SHOT-240),.8*wave(t-PULL));
+      // كل بابل وهي طالعة بتشد مكانها في الشبكة وتسيبه يرج
+      const tug=Array(N).fill(0);
+      for(let i=0;i<10;i++){const v=.3*jelly(t-PULL-i*GAP), n=(i*7)%N;tug[n]+=v;tug[(n+1)%N]+=v/2;tug[(n+N-1)%N]+=v/2}
+      const sx=1+.07*j, sy=1-.2*j;
       const edge=d=>{
+        d=((d%P)+P)%P;
         if(d<L)return [-L/2+d,-R];d-=L;
         if(d<Math.PI*R){const a=d/R-Math.PI/2;return [L/2+R*Math.cos(a),R*Math.sin(a)]}d-=Math.PI*R;
         if(d<L)return [L/2-d,R];d-=L;
         const a=d/R+Math.PI/2;return [-L/2+R*Math.cos(a),R*Math.sin(a)]};
-      const ends=Array.from({length:N},(_,i)=>{const p=edge(i*P/N);return [W/2+p[0]*sx, by+R+p[1]*sy]});
+      // i = مكان النقطة حوالين الزرار، k = الحلقة (1 هي حرف الزرار). الرجة الزيادة للحلقات اللي جوه بس
+      const at=(i,k)=>{
+        const e=edge(i*P/N), n=((Math.round(i)%N)+N)%N;
+        const r=k*(1+(amp*Math.sin(6*Math.PI*i/N-t/65+2*k)-tug[n])*4*k*(1-k));
+        return [W/2+e[0]*sx*r, cy+e[1]*sy*r]};
+      const ends=Array.from({length:N},(_,i)=>at(i,1));
       let o="";
       if(open>.01){
-        const tip=ends.map(e=>mix(low,e,open));
-        tip.forEach(p=>o+=`M${f(low)}L${f(p)}`);
-        for(const k of [.25,.5,.75,1]){
-          o+=`M${f(mix(low,tip[0],k))}`;
-          for(let i=1;i<=N;i++){const x=mix(low,tip[i-1],k),y=mix(low,tip[i%N],k),m=mix(low,mix(x,y,.5),Math.min(1,.9+.07*q+.01*hum));o+=`Q${f(mix(low,m,1))} ${f(y)}`}
+        const spread=p=>mix(low,p,open);
+        ends.forEach(p=>o+=`M${f(low)}L${f(spread(p))}`);
+        for(const k of [.3,.55,.8]){
+          o+=`M${f(spread(at(0,k)))}`;
+          for(let i=1;i<=N;i++)o+=`Q${f(spread(at(i-.5,k*.93)))} ${f(spread(at(i%N,k)))}`;
         }
+        // الحرف الخارجي ماشي على حدود الزرار بالظبط
+        o+=`M${f(spread(at(0,1)))}`;
+        for(let i=1;i<=N*6;i++)o+=`L${f(spread(at(i/6,1)))}`;
       }
       path.setAttribute("d",d||"M0 0");oval.setAttribute("d",o||"M0 0");
       dots.forEach((c,i)=>{
         const u=(t-PULL-i*GAP)/TRAVEL, on=u>0&&u<1;c.style.display=on?"":"none";
         if(on){const p=u<.4?mix(ends[(i*7)%N],joint,u/.4):mix(joint,head,(u-.4)/.6);c.setAttribute("cx",p[0]);c.setAttribute("cy",p[1])}
       });
-      box.style.transform=`scale(${1+.09*q},${1-.14*q})`;
+      box.style.transform=`scale(${sx},${sy})`;
       box.style.opacity=1-clamp((t-LAST)/250);
       dim.style.opacity=1-clamp((t-END+250)/250);
       if(t>END-250){showPage(true);scrollTo({top:0,behavior:"instant"});pill.style.opacity=1-clamp((t-END+120)/120)}
