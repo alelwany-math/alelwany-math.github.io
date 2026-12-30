@@ -263,14 +263,23 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   document.head.insertAdjacentHTML('beforeend', '<style>#list .q{animation:none!important}</style>');
   const list = document.getElementById('list');
   let last = null;
+  // موبايل ضعيف: رام 4 جيجا أو أقل، أو 4 أنوية أو أقل (وللتجربة lite=1 أو lite=0 في الرابط)
+  const forced = new URLSearchParams(location.search).get('lite');
+  const lite = forced === '1' || (forced !== '0' && ((navigator.deviceMemory || 8) <= 4 || (navigator.hardwareConcurrency || 8) <= 4));
+  // وقت الامتحان على الضعيف: كل الحركات اللي شغالة على طول في الهيدر بتقف
+  if (lite) document.head.insertAdjacentHTML('beforeend', '<style>html.exam header::before,html.exam header *,html.exam .art span{animation:none!important}</style>');
   new MutationObserver(() => {
     if (!list.querySelector('.timebar')) return;
+    document.documentElement.classList.add('exam');
     const now = list.querySelector('.q:not([hidden])');
     if (!now || now === last) return;
     const old = last; last = now;
     if (old) {
       thwip();
-      const r = now.getBoundingClientRect(), ghost = old.cloneNode(true);
+      const r = now.getBoundingClientRect(), ghost = old.cloneNode(!lite);
+      // على الضعيف بيتسحب رأس السؤال بس بدل المربع كله
+      const title = lite && old.querySelector('h3');
+      if (title) ghost.append(title.cloneNode(true));
       ghost.hidden = false;
       ghost.querySelectorAll('input[type=file]').forEach(x => x.remove());
       ghost.style.cssText += `;position:fixed;left:${r.left}px;top:${r.top}px;width:${r.width}px;margin:0;z-index:50;pointer-events:none;animation:none`;
