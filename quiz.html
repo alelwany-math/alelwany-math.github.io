@@ -330,7 +330,7 @@ function show(){
     ghost.style.cssText=`position:absolute;left:${from.left}px;top:${from.top}px;width:${from.width}px;height:${from.height}px;display:grid;place-items:center;border-radius:999px;background:#e81c2e;color:#fff;font-weight:800`;
     const badge=el("div",name);
     badge.style.cssText="position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 22px);translate:-50% 0;white-space:nowrap;padding:10px 26px;border-radius:999px;color:#fff;font-weight:800;font-size:20px;background:linear-gradient(160deg,#ffffff4d,#ffffff0f 48%,#e81c2e40)";
-    layer.insertBefore(ghost,svgEl);layer.append(badge); // الشبكة فوق الزرارdocument.body.append(layer);
+    layer.insertBefore(ghost,svgEl);layer.append(badge);document.body.append(layer); // الشبكة فوق الزرار
     const NS="http://www.w3.org/2000/svg", count=7;
     const dots=Array.from({length:count},()=>{const c=document.createElementNS(NS,"circle");
       c.setAttribute("r","3.5");c.setAttribute("fill","#fff");c.setAttribute("stroke","#e81c2e");c.setAttribute("stroke-width","2");svgEl.append(c);return c});
