@@ -285,6 +285,8 @@ function show(){
   }
   function open(n){
     cur=n;cards.forEach((c,j)=>c.card.hidden=j!==n);
+    // زرار التسليم بيظهر بس لما ميبقاش فيه سؤال بعده (آخر سؤال)
+    wrap.style.display=live(n)<0?"":"none";toggle(false);
     deadline=left[n]>0?Date.now()+left[n]:0;
     for(const [b,step] of [[prev,-1],[next,1]]){b.disabled=!cards[n+step];b.style.opacity=b.disabled?.4:1}
     $("score").hidden=true;tick();
