@@ -265,7 +265,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   let last = null;
   // موبايل ضعيف: رام 4 جيجا أو أقل، أو 4 أنوية أو أقل (وللتجربة lite=1 أو lite=0 في الرابط)
   const forced = new URLSearchParams(location.search).get('lite');
-  const lite = forced === '1' || (forced !== '0' && ((navigator.deviceMemory || 8) <= 4 || (navigator.hardwareConcurrency || 8) <= 4));
+  const lite = forced === '1' || (forced !== '0' && ((navigator.deviceMemory || 8) <= 4 || (!/iPhone|iPad/.test(navigator.userAgent) && (navigator.hardwareConcurrency || 8) <= 4)));
   // وقت الامتحان على الضعيف: كل الحركات اللي شغالة على طول في الهيدر بتقف
   if (lite) document.head.insertAdjacentHTML('beforeend', '<style>html.exam header::before,html.exam header *,html.exam .art span{animation:none!important}</style>');
   new MutationObserver(() => {
