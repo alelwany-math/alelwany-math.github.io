@@ -321,7 +321,7 @@ function show(){
     const layer=(tag,css)=>{const d=el(tag);d.setAttribute("aria-hidden","true");d.style.cssText="position:fixed;"+css;document.body.append(d);return d};
     const dim=layer("div","inset:0;z-index:200;background:#000");
     const r=submit.getBoundingClientRect(), bw=r.width, bh=r.height, bx=(W-bw)/2, by=H*.74;
-    const box=layer("div",`z-index:201;left:${bx}px;top:${by}px;width:${bw}px;height:${bh}px;display:grid;place-items:center;border-radius:999px;background:#d80a30;color:#fff;font:800 16px ${font}`);
+    const box=layer("div",`z-index:201;left:${bx}px;top:${by}px;width:${bw}px;height:${bh}px;display:grid;place-items:center;border-radius:999px;background:#4a0612;box-shadow:inset 0 0 0 1px #e81c2e;color:#fff;font:800 16px ${font}`);
     box.textContent="تسليم الامتحان";
     box.animate([{translate:`${r.left-bx}px ${r.top-by}px`},{translate:"0 0"}],{duration:220,easing:"ease-out"});
     showPage(false);
@@ -331,7 +331,7 @@ function show(){
     const NS="http://www.w3.org/2000/svg", net=document.createElementNS(NS,"svg");
     net.setAttribute("aria-hidden","true");net.style.cssText="position:fixed;inset:0;width:100%;height:100%;z-index:202;pointer-events:none;overflow:visible";
     const path=document.createElementNS(NS,"path");path.style.cssText="fill:none;stroke:#e81c2e;stroke-width:1.6;stroke-linecap:round";net.append(path);
-    const oval=path.cloneNode();oval.style.stroke="#ffd9dd";net.append(oval);
+    const oval=path.cloneNode();oval.style.stroke="#ff1f33";net.append(oval);
     const dots=Array.from({length:10},()=>{const c=document.createElementNS(NS,"circle");
       for(const [k,v] of [["r",3],["fill","#fff"],["stroke","#e81c2e"],["stroke-width",2]])c.setAttribute(k,v);
       c.style.display="none";net.append(c);return c});
