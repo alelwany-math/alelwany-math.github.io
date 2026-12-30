@@ -130,6 +130,12 @@ nav{flex-wrap:wrap}
 #panel .opts button{margin:0;text-align:center;padding:5px 8px}
 /* والموبايل بالطول المربع بيكبر شوية عشان السؤال ياخد راحته */
 #stage.asking:not(.big) #screen{aspect-ratio:auto;height:370px}
+/* آيفون: لما الموبايل يتلف بالعرض الفيديو يملا الشاشة، والسؤال يفضل فوقه */
+@media(orientation:landscape) and (max-height:500px){
+  html.iphone #stage{position:fixed;inset:0;z-index:300;margin:0;background:#000}
+  html.iphone #stage #screen,html.iphone #stage.asking #screen{width:100%;height:100%;aspect-ratio:auto;border:0;border-radius:0}
+  html.iphone body{overflow:hidden}
+}
 #panel .q .btn{text-align:center}
 #panel .btn{margin:12px 0 0 8px;font:inherit;font-weight:800;cursor:pointer}
 #progress{text-align:center;margin-bottom:4px}
@@ -144,10 +150,13 @@ nav{flex-wrap:wrap}
 <header><div class="wrap"><nav><span class="logo">π</span><a href="./" style="color:#fff;text-decoration:none">العلواني في الرياضيات</a><span class="owner">أ. أحمد علواني</span><a class="wa" href="https://wa.me/201010682378" target="_blank" rel="noopener" aria-label="كلمنا على واتساب"><i><img src="https://cdn.jsdelivr.net/npm/simple-icons@13/icons/whatsapp.svg" alt="واتساب" width="22" height="22"></i><bdi dir="ltr">01010682378</bdi></a></nav></div></header>
 <main class="box"><h2 id="title">جاري التحميل...</h2>
 <div id="stage" hidden><div id="screen"><div id="player"></div><div id="panel" aria-live="assertive"></div></div></div>
-<p id="progress" hidden></p><p id="hint" hidden>لو الفيديو وقف وإنت مكبّره، اخرج من ملء الشاشة عشان تشوف السؤال.</p>
+<p id="progress" hidden></p><p id="hint" hidden></p>
 <p><a class="btn" href="./">رجوع</a></p></main>
 <script>
 const $=id=>document.getElementById(id);
+// آيفون مش بيسمح بظهور أي حاجة فوق ملء الشاشة بتاع يوتيوب، فبنستبدله بلف الموبايل
+const iphone=/iPhone|iPod/.test(navigator.userAgent);
+if(iphone)document.documentElement.classList.add("iphone");
 function el(tag,text,cls){const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e}
 // "1:30" أو "1:02:05" أو رقم ثواني
 const seconds=t=>String(t).split(":").reduce((s,p)=>s*60+Number(p),0);
@@ -161,7 +170,8 @@ function show(){
   const qs=(v.questions||[]).map(x=>({...x,t:seconds(x.at),done:false,wrong:false,tries:0})).sort((a,b)=>a.t-b.t);
   const stage=$("stage"),panel=$("panel");
   let player,open=null,back=null;
-  stage.hidden=$("progress").hidden=$("hint").hidden=false;
+  stage.hidden=$("progress").hidden=false;
+  if(iphone){$("hint").textContent="📱 لف الموبايل بالعرض عشان الفيديو يملا الشاشة.";$("hint").hidden=false}
   const progress=()=>{$("progress").textContent=qs.length?`الأسئلة: ${qs.filter(x=>x.done).length} من ${qs.length}`:""};
   progress();
   function resume(from){
@@ -225,7 +235,7 @@ function show(){
   }
   window.onYouTubeIframeAPIReady=()=>{
     player=new YT.Player("player",{videoId:videoId(v.youtube),
-      playerVars:{playsinline:1,rel:0,fs:1,disablekb:1},
+      playerVars:{playsinline:1,rel:0,fs:iphone?0:1,disablekb:1},
       events:{
         onReady:()=>setInterval(check,200),
         onStateChange:e=>{if(e.data===0)check(true)},
