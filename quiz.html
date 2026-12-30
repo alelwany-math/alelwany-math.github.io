@@ -378,15 +378,17 @@ function show(){
       const w0=pill.offsetWidth, h0=pill.offsetHeight, rise=LAST-FIRST+60, hold=DING-FIRST+80, time=hold+550, keys=[];
       // منحنى ناعم: بيبدأ بالراحة وينتهي بالراحة
       const ease=u=>{u=Math.max(0,Math.min(1,u));return u*u*u*(u*(u*6-15)+10)};
-      pill.style.top=py-h0/2+"px";pill.style.translate="-50% 0";pill.style.background="#000";
+      pill.style.top=py-h0/2+"px";pill.style.translate="-50% 0";
+      // القوي: يفضل زجاج سائل. الضعيف: خلفية سودا
+      const glass=pill.style.boxShadow;if(lite)pill.style.background="#000";
       for(let i=0;i<=90;i++){
         const ms=time*i/90, p=ease(ms/rise)-ease((ms-hold)/(time-hold)), g=p;
         const key={width:w0+(W-22-w0)*p+"px",height:h0+(84-h0)*p+"px",fontSize:20+4*p+"px",borderRadius:h0/2+(42-h0/2)*g+"px"};
-        if(!lite)key.boxShadow=`0 0 0 ${(1.5*g).toFixed(1)}px #ff1f33, 0 0 ${(24*g).toFixed(1)}px ${(4*g).toFixed(1)}px #ff1f33aa, 0 0 ${(60*g).toFixed(1)}px ${(8*g).toFixed(1)}px #b3001b66`;
+        if(!lite)key.boxShadow=`${glass}, 0 0 0 ${(1.5*g).toFixed(1)}px #ff1f33, 0 0 ${(24*g).toFixed(1)}px ${(4*g).toFixed(1)}px #ff1f33aa, 0 0 ${(60*g).toFixed(1)}px ${(8*g).toFixed(1)}px #b3001b66`;
         keys.push(key);
       }
       // الضعيف: من غير توهج، حد أحمر بس
-      pill.style.boxShadow=lite?"0 0 0 2px #ff1f33":"none";
+      if(lite)pill.style.boxShadow="0 0 0 2px #ff1f33";
       pill.animate(keys,{duration:time,easing:"linear"});
     };
     const frame=now=>{
@@ -406,14 +408,14 @@ function show(){
       const sway=34*Math.exp(-Math.max(0,t-SHOT)/450)*Math.sin(t/45)+22*q+2*hum;
       let d=back<1?`M${f(head)}Q${f([W/2+sway,(head[1]+low[1])/2])} ${f(low)}`:"";
       // الشبكة على حواف الزرار نفسه (كبسولة)، وبتتمط وتترج معاه
-      const N=20, R=bh/2, L=Math.max(0,bw-bh), P=2*L+2*Math.PI*R, cy=by+R;
+      const N=28, R=bh/2, L=Math.max(0,bw-bh), P=2*L+2*Math.PI*R, cy=by+R;
       const jelly=a=>a<=0?0:Math.exp(-a/430)*Math.sin(a/48);
       const j=jelly(t-SHOT-240)+.7*jelly(t-PULL)+.5*jelly(t-LAST);
       const wave=a=>a<=0?0:Math.exp(-a/600)*Math.min(1,a/120);
       const amp=.07*Math.max(wave(t-SHOT-240),.8*wave(t-PULL));
       // كل بابل وهي طالعة بتشد مكانها في الشبكة وتسيبه يرج
       const tug=Array(N).fill(0);
-      for(let i=0;i<10;i++){const v=.3*jelly(t-PULL-i*GAP), n=(i*7)%N;tug[n]+=v;tug[(n+1)%N]+=v/2;tug[(n+N-1)%N]+=v/2}
+      for(let i=0;i<10;i++){const v=.3*jelly(t-PULL-i*GAP), n=(i*11)%N;tug[n]+=v;tug[(n+1)%N]+=v/2;tug[(n+N-1)%N]+=v/2}
       const sx=1+.07*j, sy=1-.2*j;
       const edge=d=>{
         d=((d%P)+P)%P;
@@ -435,6 +437,15 @@ function show(){
           o+=`M${f(spread(at(0,k)))}`;
           for(let i=1;i<=N;i++)o+=`Q${f(spread(at(i-.5,k*.93)))} ${f(spread(at(i%N,k)))}`;
         }
+        // الطرف اليمين والشمال ليهم خيوط زيادة علشان مفيش فراغ
+        for(const side of [-1,1]){
+          const cap=(a,r)=>spread([W/2+sx*side*(L/2+R*r*Math.cos(a)), cy+sy*R*r*Math.sin(a)]), step=Math.PI/6;
+          for(let i=0;i<=6;i++)o+=`M${f(cap(0,0))}L${f(cap(i*step-Math.PI/2,1))}`;
+          for(const r of [.36,.68]){
+            o+=`M${f(cap(-Math.PI/2,r))}`;
+            for(let i=1;i<=6;i++)o+=`Q${f(cap((i-.5)*step-Math.PI/2,r*.93))} ${f(cap(i*step-Math.PI/2,r))}`;
+          }
+        }
         // الحرف الخارجي ماشي على حدود الزرار بالظبط
         o+=`M${f(spread(at(0,1)))}`;
         for(let i=1;i<=N*6;i++)o+=`L${f(spread(at(i/6,1)))}`;
@@ -442,7 +453,7 @@ function show(){
       path.setAttribute("d",d||"M0 0");oval.setAttribute("d",o||"M0 0");
       dots.forEach((c,i)=>{
         const u=(t-PULL-i*GAP)/TRAVEL, on=u>0&&u<1;c.style.display=on?"":"none";
-        if(on){const p=u<.4?mix(ends[(i*7)%N],joint,u/.4):mix(joint,head,(u-.4)/.6);c.setAttribute("cx",p[0]);c.setAttribute("cy",p[1])}
+        if(on){const p=u<.4?mix(ends[(i*11)%N],joint,u/.4):mix(joint,head,(u-.4)/.6);c.setAttribute("cx",p[0]);c.setAttribute("cy",p[1])}
       });
       box.style.transform=`scale(${sx},${sy})`;
       box.style.opacity=1-clamp((t-LAST)/250);
