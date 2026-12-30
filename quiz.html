@@ -319,18 +319,17 @@ function show(){
   more.onclick=()=>toggle(false);
   // وقت التسليم: الامتحان بيتسلم أول ما يضغط، والشبكة الطرية بتتحرك فوقه
   function softWeb(){
-    const from=submit.getBoundingClientRect(), name=document.querySelector("header .owner")?.textContent||"أ. أحمد علواني";
+    const wa=document.querySelector("header .owner");
+    if(!wa)return;
+    const from=submit.getBoundingClientRect(), startY=scrollY;
     const layer=el("div");layer.setAttribute("aria-hidden","true");
-    layer.style.cssText="position:fixed;inset:0;z-index:150;overflow:hidden;pointer-events:none";
-    layer.innerHTML=`<div style="position:absolute;inset:0;background:#0b0b0ed9"></div>
-      <svg width="100%" height="100%" style="position:absolute;inset:0"><path fill="none" stroke="#e81c2e" stroke-width="1.8" stroke-linecap="round"/></svg>`;
-    const scrim=layer.firstElementChild, svgEl=layer.lastElementChild, net=svgEl.firstElementChild;
-    // نسخة من الزرار في مكانه، واسم المستر فوق في نص الشاشة
+    layer.style.cssText="position:fixed;inset:0;z-index:97;overflow:hidden;pointer-events:none";
+    layer.innerHTML=`<svg width="100%" height="100%" style="position:absolute;inset:0"><path fill="none" stroke="#e81c2e" stroke-width="1.8" stroke-linecap="round"/></svg>`;
+    const svgEl=layer.firstElementChild, net=svgEl.firstElementChild;
+    // نسخة من الزرار في مكانه علشان الشبكة تمسكه
     const ghost=el("div","تسليم الامتحان");
     ghost.style.cssText=`position:absolute;left:${from.left}px;top:${from.top}px;width:${from.width}px;height:${from.height}px;display:grid;place-items:center;border-radius:999px;background:#e81c2e;color:#fff;font-weight:800`;
-    const badge=el("div",name);
-    badge.style.cssText="position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 22px);translate:-50% 0;white-space:nowrap;padding:10px 26px;border-radius:999px;color:#fff;font-weight:800;font-size:20px;background:linear-gradient(160deg,#ffffff4d,#ffffff0f 48%,#e81c2e40)";
-    layer.insertBefore(ghost,svgEl);layer.append(badge);document.body.append(layer); // الشبكة فوق الزرار
+    layer.insertBefore(ghost,svgEl);document.body.append(layer);
     const NS="http://www.w3.org/2000/svg", count=7;
     const dots=Array.from({length:count},()=>{const c=document.createElementNS(NS,"circle");
       c.setAttribute("r","3.5");c.setAttribute("fill","#fff");c.setAttribute("stroke","#e81c2e");c.setAttribute("stroke-width","2");svgEl.append(c);return c});
@@ -343,7 +342,8 @@ function show(){
     window.sfx?.web();
     const frame=now=>{
       t0??=now;const t=(now-t0)*.775; // الحركة كلها ثانيتين
-      const br=badge.getBoundingClientRect(), head=[br.left+br.width/2,br.bottom-2];
+      scrollTo({top:startY*(1-ease(clamp(t/450))),behavior:"instant"});
+      const br=wa.getBoundingClientRect(), head=[br.left+br.width/2,br.bottom-2];
       const joint=[from.left+from.width/2,from.top-80];
       const shot=boing(t/420), back=ease(clamp((t-1050)/300));
       const wob=Math.sin(t/55)*26*Math.exp(-t/420)+Math.sin(t/90)*5;
@@ -375,15 +375,46 @@ function show(){
       ghost.style.transform=`scale(${1+s},${1-s})`;
       ghost.style.opacity=1-clamp((t-850)/300);
       // أول دفعة وصلت: الرنة والتوهج
-      if(!hit&&t>=850){hit=true;window.sfx?.hit();
-        badge.animate([{scale:1,boxShadow:"0 0 0 #ff1f33"},{scale:1.35,boxShadow:"0 0 0 2px #ff1f33, 0 0 24px 8px #ff1f33, 0 0 60px 14px #ff003399",offset:.3},
-          {scale:.94,offset:.55},{scale:1.08,boxShadow:"0 0 0 1px #ff1f33, 0 0 20px 6px #ff1f33aa",offset:.75},{scale:1,boxShadow:"0 0 10px 2px #ff1f3366"}],{duration:700,easing:"ease-out",fill:"forwards"})}
-      const out=clamp((t-1300)/250);
-      scrim.style.opacity=clamp(t/120)*(1-clamp((t-1150)/400));
-      badge.style.opacity=1-out;
-      if(t<1550)requestAnimationFrame(frame);
-      else{layer.remove();($("result")||$("score")).scrollIntoView({behavior:"smooth",block:"center"})}
+      if(!hit&&t>=850){hit=true;reach()}
+      if(t<1350)requestAnimationFrame(frame);else layer.remove();
     };
+    // أول دفعة وصلت: الرنة ونفس حركة الهالة القديمة على الاسم
+    function reach(){
+      window.sfx?.hit();
+      // دايناميك آيلاند: كبسولة بتطلع من الاسم وتتمدد فوق الرقم بس، وبعدين ترجع
+      const phone=document.querySelector("header .wa")||wa;
+      const o=wa.getBoundingClientRect(), n=phone.getBoundingClientRect();
+      const x=Math.min(o.left,n.left)-6, y=Math.min(o.top,n.top)-6;
+      const full={left:x,top:y,width:Math.max(o.right,n.right)+6-x,height:Math.max(o.bottom,n.bottom)+6-y};
+      const cs=getComputedStyle(wa), pill=el("div",wa.textContent);
+      pill.setAttribute("aria-hidden","true");
+      pill.style.cssText=`position:absolute;z-index:98;display:grid;place-items:center;overflow:hidden;white-space:nowrap;pointer-events:none;background:linear-gradient(160deg,#ffffff4d,#ffffff0f 48%,#e81c2e40);color:#fff;border-radius:999px;font-family:${cs.fontFamily};font-size:${cs.fontSize};font-weight:800`;
+      for(const p of ["backdrop-filter","-webkit-backdrop-filter"])pill.style.setProperty(p,"blur(14px) saturate(1.8)","important");
+      document.body.append(pill);wa.style.visibility="hidden";
+      // حركة زنبركية: بتعدي المقاس حاجة بسيطة وتستقر بنعومة
+      const spring=(t,z,w)=>{const d=w*Math.sqrt(1-z*z);return 1-Math.exp(-z*w*t)*(Math.cos(d*t)+z*w/d*Math.sin(d*t))};
+      const open=360,close=520,time=850,keys=[];
+      for(let i=0;i<=144;i++){
+        const ms=time*i/144;
+        const p=i===144?0:ms<close?spring(ms/1000,.68,19):1-spring((ms-close)/1000,.9,22);
+        const mix=(from,to)=>from+(to-from)*p;
+        // التوهج بينبض وهي مفتوحة
+        const g=Math.max(0,Math.min(1,p)), beat=1+.25*Math.sin(Math.max(0,ms-open/2)/110);
+        const r=v=>(v*g*beat).toFixed(1)+"px";
+        keys.push({
+          left:mix(o.left,full.left)+scrollX+"px",top:mix(o.top,full.top)+scrollY+"px",
+          width:mix(o.width,full.width)+"px",height:mix(o.height,full.height)+"px",
+          fontSize:parseFloat(cs.fontSize)*(1+.3*p)+"px",
+          boxShadow:`0 0 0 ${(2*g).toFixed(1)}px #ff1f33, 0 0 ${r(14)} ${r(4)} #ff1f33, 0 0 ${r(36)} ${r(8)} #ff0033aa, 0 0 ${r(64)} ${r(10)} #b3001b80, inset 0 1px 2px #ffffffd0, inset 0 -8px 16px #ff1f3366, inset 0 0 0 1px #ffffff55`,
+          textShadow:`0 0 ${r(10)} #ff1f33`});
+      }
+      // الرقم بيختفي تحت الزجاج علشان ما يبانش من وراه
+      if(phone!==wa)phone.animate([{opacity:1},{opacity:0,offset:.1},{opacity:0,offset:.75},{opacity:1,offset:.9},{opacity:1}],{duration:time});
+      pill.animate(keys,{duration:time,easing:"linear",fill:"forwards"}).onfinish=()=>{
+        pill.remove();wa.style.visibility="";
+        ($("result").hidden?$("score"):$("result")).scrollIntoView({behavior:"smooth",block:"center"});
+      };
+    }
     requestAnimationFrame(frame);
   }
   yes.onclick=()=>{
