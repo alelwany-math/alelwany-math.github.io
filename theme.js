@@ -268,6 +268,32 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   const lite = forced === '1' || (forced !== '0' && ((navigator.deviceMemory || 8) <= 4 || (!/iPhone|iPad/.test(navigator.userAgent) && (navigator.hardwareConcurrency || 8) <= 4)));
   // وقت الامتحان على الضعيف: كل الحركات اللي شغالة على طول في الهيدر بتقف
   if (lite) document.head.insertAdjacentHTML('beforeend', '<style>html.exam header::before,html.exam header *,html.exam .art span{animation:none!important}</style>');
+  // مطاط الشبكة: الشدة وقت السحب، والخيوط بتتهز وبعدين تهدى
+  const stretch = (t, time) => { const a = t - time * .5; return a < 0 ? 0 : 95 * Math.exp(-a / 190) * Math.sin(a / 62); };
+  const rubber = (t, w, H, n, top, end, time) => {
+    const f = v => v[0].toFixed(1) + ' ' + v[1].toFixed(1);
+    const shot = 1 - Math.exp(-t / 70) * Math.cos(t / 30);        // بتطلع وتعدي مكانها وترجع
+    const wob = Math.exp(-t / 280) * Math.sin(t / 36);            // هزة يمين وشمال
+    const pull = stretch(t, time), slack = 1 - Math.min(1, Math.abs(pull) / 80) * .8;
+    const apex = [w / 2 + 34 * wob, top - pull];
+    const tip = i => { const e = end(i); return [apex[0] + (e[0] - apex[0]) * shot, apex[1] + (e[1] - apex[1]) * shot]; };
+    const on = (i, k) => { const e = tip(i); return [apex[0] + (e[0] - apex[0]) * k, apex[1] + (e[1] - apex[1]) * k]; };
+    let d = `M${w / 2} -900Q${f([w / 2 - 70 * wob, -420])} ${f(apex)}`;
+    for (let i = 0; i <= n; i++) {
+      const e = tip(i), side = (i - n / 2) / n;
+      const mid = [(apex[0] + e[0]) / 2 + 30 * wob * (1 - Math.abs(side)), (apex[1] + e[1]) / 2 + 26 * wob * side];
+      d += `M${f(apex)}Q${f(mid)} ${f(e)}l${i < n / 2 ? -9 : 9} 9M${f(e)}l0 11`;
+    }
+    for (const k of [.28, .5, .72, .92]) {
+      d += `M${f(on(0, k))}`;
+      for (let i = 0; i < n; i++) {
+        const a = on(i, k), b = on(i + 1, k);
+        const sag = (-14 * k + 30 * k * Math.exp(-t / 320) * Math.sin(t / 34 + i * .9)) * slack;
+        d += `Q${f([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + sag])} ${f(b)}`;
+      }
+    }
+    return d;
+  };
   new MutationObserver(() => {
     if (!list.querySelector('.timebar')) return;
     document.documentElement.classList.add('exam');
@@ -300,6 +326,9 @@ document.head.insertAdjacentHTML('beforeend', `<style>
       // مرونة من غير إعادة رسم: الشبكة مرسومة مرة واحدة، والحركة كلها transform
       const web = ghost.lastElementChild;
       web.style.willChange = ghost.style.willChange = 'transform';
+      // الحديث والآيفون: خيوط مطاطية بتترسم كل فريم. الضعيف: الحركة الخفيفة
+      const time = lite ? 660 : 840;
+      if (lite) {
       web.animate([
         { transform: 'scale(.15,0)' },
         { transform: 'scale(1.1,1.35)', offset: .2 },
@@ -309,13 +338,26 @@ document.head.insertAdjacentHTML('beforeend', `<style>
         { transform: 'scale(1,1.22)', offset: .72 },
         { transform: 'scale(.94,1.1) skewX(-2deg)', offset: .86 },
         { transform: 'none' }], { duration: 660, easing: 'linear' });
+      } else {
+        web.style.transform = 'none';
+        const path = web.firstElementChild;
+        let t0;
+        const draw = now => {
+          t0 ??= now; const t = now - t0;
+          path.setAttribute('d', rubber(t, w, H, n, top, end, time));
+          path.setAttribute('stroke-width', (1.9 - Math.max(0, stretch(t, time)) / 110).toFixed(2));
+          if (t < time && ghost.isConnected) requestAnimationFrame(draw);
+        };
+        path.setAttribute('d', rubber(0, w, H, n, top, end, time));
+        requestAnimationFrame(draw);
+      }
       ghost.animate([
         { transform: 'none' },
         { transform: 'none', offset: .2 },
         { transform: 'translateY(16px) scale(1.02,.97)', offset: .33 },
         { transform: 'translateY(-6px) scale(.99,1.02)', offset: .46 },
         { transform: 'translateY(22px) scale(1.03,.95)', offset: .6, easing: 'cubic-bezier(.5,0,.9,.4)' },
-        { transform: 'translateY(-100vh) scale(.94,1.1)' }], { duration: 660, fill: 'forwards' })
+        { transform: 'translateY(-100vh) scale(.94,1.1)' }], { duration: time, fill: 'forwards' })
         .onfinish = () => ghost.remove();
     }
     now.animate([
@@ -323,7 +365,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
       { transform: 'translateY(10px) scale(1.03,.96)', opacity: 1, offset: .5 },
       { transform: 'translateY(-6px) scale(.99,1.02)', offset: .7 },
       { transform: 'translateY(2px) scale(1.005,.995)', offset: .86 },
-      { transform: 'none' }], { duration: 480, delay: old ? 420 : 0, easing: 'ease-out', fill: 'backwards' });
+      { transform: 'none' }], { duration: 480, delay: old ? (lite ? 420 : 530) : 0, easing: 'ease-out', fill: 'backwards' });
   }).observe(list, { subtree: true, attributes: true, attributeFilter: ['hidden'] });
 })();
 
