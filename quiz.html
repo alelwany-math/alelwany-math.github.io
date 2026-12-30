@@ -152,7 +152,9 @@ function el(tag,text,cls){const e=document.createElement(tag);if(text)e.textCont
 // محاولة واحدة لكل امتحان على الجهاز
 const doneKey=()=>"done:"+id+":"+EXAMS[0].title+":"+EXAMS[0].questions.length;
 function remember(data,sent){try{localStorage.setItem(doneKey(),JSON.stringify({data,sent}))}catch{}}
-function saved(){try{return JSON.parse(localStorage.getItem(doneKey()))}catch{return null}}
+// وقت التطوير: false = تمتحن أي عدد مرات. قبل ما الطلبة يدخلوا خليها true
+const ONE_ATTEMPT=false;
+function saved(){if(!ONE_ATTEMPT)return null;try{return JSON.parse(localStorage.getItem(doneKey()))}catch{return null}}
 async function send(data){
   const box=$("sent");box.hidden=false;box.textContent="جاري إرسال درجتك... متقفلش الصفحة";box.classList.add("sending");
   try{
@@ -365,19 +367,20 @@ function show(){
     // رعشة بعد كل شدة وبتهدى بالتدريج
     const jolt=a=>a<=0?0:Math.exp(-a/240)*Math.sin(a/28);
     // المواعيد بالملي ثانية: كل صوت بيبدأ بعد اللي قبله
-    const SHOT=80, PULL=550, TRAVEL=450, GAP=60, FIRST=PULL+TRAVEL, LAST=FIRST+GAP*9, DING=LAST+70, END=2700;
+    const SHOT=80, PULL=550, TRAVEL=450, GAP=110, FIRST=PULL+TRAVEL, LAST=FIRST+GAP*9, DING=LAST+70, END=3300;
     // موبايل ضعيف؟ ذاكرة 4 جيجا أو أقل، أو 4 أنوية أو أقل، أو الفريمات طلعت بطيئة أثناء المشهد
     // للتجربة: ضيف lite=1 أو lite=0 في آخر رابط الصفحة
     const forced=new URLSearchParams(location.search).get("lite");
     let lite=forced==="1"||(forced!=="0"&&((navigator.deviceMemory||8)<=4||(!/iPhone|iPad/.test(navigator.userAgent)&&(navigator.hardwareConcurrency||8)<=4))), last=0, frames=0, slow=0;
     let t0,shot=false,pulled=false,grown=false,rang=false;
-    // زي الدايناميك آيلاند: زنبرك واحد، بيفرد لعرض الشاشة من فوق لتحت ويلم تاني
+    // زي الدايناميك آيلاند: بتكبر بنعومة طول ما البابلز داخلة، وتصغر بنعومة لما تخلص
     const grow=()=>{
-      const w0=pill.offsetWidth, h0=pill.offsetHeight, time=END-FIRST-120, hold=DING-FIRST+350, keys=[];
-      const spring=(ms,z,w)=>{if(ms<=0)return 0;const t=ms/1000,d=w*Math.sqrt(1-z*z);return 1-Math.exp(-z*w*t)*(Math.cos(d*t)+z*w/d*Math.sin(d*t))};
+      const w0=pill.offsetWidth, h0=pill.offsetHeight, time=END-FIRST-120, rise=LAST-FIRST+150, hold=DING-FIRST+220, keys=[];
+      // منحنى ناعم: بيبدأ بالراحة وينتهي بالراحة
+      const ease=u=>{u=Math.max(0,Math.min(1,u));return u*u*u*(u*(u*6-15)+10)};
       pill.style.top=py-h0/2+"px";pill.style.translate="-50% 0";pill.style.background="#000";
       for(let i=0;i<=90;i++){
-        const ms=time*i/90, p=i===90?0:spring(ms,.68,14)-spring(ms-hold,.84,15), g=clamp(p);
+        const ms=time*i/90, p=ease(ms/rise)-ease((ms-hold)/(time-hold)), g=p;
         const key={width:w0+(W-22-w0)*p+"px",height:h0+(84-h0)*p+"px",fontSize:20+4*p+"px",borderRadius:h0/2+(42-h0/2)*g+"px"};
         if(!lite)key.boxShadow=`0 0 0 ${(1.5*g).toFixed(1)}px #ff1f33, 0 0 ${(24*g).toFixed(1)}px ${(4*g).toFixed(1)}px #ff1f33aa, 0 0 ${(60*g).toFixed(1)}px ${(8*g).toFixed(1)}px #b3001b66`;
         keys.push(key);
@@ -436,11 +439,16 @@ function show(){
   yes.onclick=()=>{
     yes.disabled=more.disabled=submit.disabled=true;
     clearInterval(timer);document.querySelectorAll(".flyer").forEach(f=>f.remove());
-    // لو الطالب خرج من الصفحة وقت الأنيميشن، نسلّم فوراً
-    document.addEventListener("visibilitychange",()=>{if(document.hidden)finish()});
-    addEventListener("pagehide",()=>finish());
-    flyToChat(finish);
+    // الأنيميشن بيبدأ (وبياخد مكان الزرار)، والتسليم بيتم في نفس اللحظة من غير ما يستناه
+    flyToChat(reveal);
+    finish();
   };
+  // بعد الأنيميشن: اعرض دايرة النتيجة من أولها
+  function reveal(){
+    const box=$("result");if(box.hidden)return;
+    box.hidden=true;box.offsetWidth;box.hidden=false;
+    box.scrollIntoView({behavior:"smooth",block:"center"});
+  }
   async function finish(){
     if(!bar.isConnected)return;unlock();cards.forEach(c=>c.note&&c.note.remove());clearInterval(timer);nav.remove();wrap.remove();bar.remove();cards.forEach(c=>c.card.hidden=false);$("score").hidden=false;
     cards.forEach(c=>{if(c.field){c.field.disabled=true;const f=c.card.querySelector("input[type=file]");if(f){f.disabled=true;f.parentNode.hidden=true}}});
