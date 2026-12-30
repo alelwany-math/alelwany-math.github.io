@@ -154,24 +154,24 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   const pt = (i, r) => { const t = i / 16 * 2 * Math.PI; return `${(500 + r * Math.cos(t)).toFixed(0)} ${(500 + r * Math.sin(t)).toFixed(0)}`; };
   for (let i = 0; i < 16; i++) web += `M500 500L${pt(i, 720)}`;
   for (let r = 60; r < 720; r += 75) { web += `M${pt(0, r)}`; for (let i = 0; i < 16; i++) web += `Q${pt(i + .5, r * .85)} ${pt(i + 1, r)}`; }
-  const webCover = () => make(full + 'background:#0b0b0e',
-    `<svg viewBox="0 0 1000 1000" preserveAspectRatio="xMidYMid slice" width="100%" height="100%"><path d="${web}" fill="none" stroke="#ff1f33" stroke-width="3" style="filter:drop-shadow(0 0 6px #ff1f33)"/></svg>`);
+  // من غير فلتر ولا قناع: التوهج خط عريض شفاف تحت خط رفيع، والحركة تكبير وشفافية بس
+  const webCover = () => make(full + 'background:#0b0b0e;overflow:hidden;will-change:opacity',
+    `<svg viewBox="0 0 1000 1000" preserveAspectRatio="xMidYMid slice" width="100%" height="100%" style="will-change:transform"><path d="${web}" fill="none" stroke="#ff1f33" stroke-opacity=".25" stroke-width="9"/><path d="${web}" fill="none" stroke="#ff1f33" stroke-width="3"/></svg>`);
   const form = document.getElementById('start');
   if (!form) return;
-  // الشبكة تتفرد من زرار «ابدأ الامتحان» وبعدين تتفتح من النص
+  // الشبكة تطلع من زرار «ابدأ الامتحان» وتملى الشاشة، وبعدين تعدي من خلالها
   const spin = (from, under) => {
-    const at = `${from.left + from.width / 2}px ${from.top + from.height / 2}px`;
-    const cover = webCover(); cover.style.zIndex = 202;
-    cover.animate([{ clipPath: `circle(0 at ${at})` }, { clipPath: `circle(150% at ${at})` }], { duration: 500, easing: 'ease-in', fill: 'forwards' })
-      .onfinish = () => {
-        under(); let t0;
-        const step = t => {
-          t0 ??= t; const p = Math.min(1, (t - t0) / 500), r = p * p * 110;
-          const m = `radial-gradient(circle,transparent ${r}vmax,#000 ${r + 1}vmax)`;
-          cover.style.maskImage = m; cover.style.webkitMaskImage = m;
-          p < 1 ? requestAnimationFrame(step) : cover.remove();
-        };
-        requestAnimationFrame(step);
+    const dx = from.left + from.width / 2 - innerWidth / 2, dy = from.top + from.height / 2 - innerHeight / 2;
+    const cover = webCover(), svg = cover.firstElementChild; cover.style.zIndex = 202;
+    cover.animate([{ opacity: 0 }, { opacity: 1, offset: .6 }, { opacity: 1 }], { duration: 420, fill: 'forwards' });
+    svg.animate([{ transform: `translate(${dx}px,${dy}px) scale(.05) rotate(-25deg)` }, { transform: 'none' }],
+      { duration: 420, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'forwards' }).onfinish = () => {
+        under();
+        // نستنى الامتحان يترسم الأول علشان الخروج ما يقطعش
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+          svg.animate([{ transform: 'none' }, { transform: 'scale(1.8)' }], { duration: 350, easing: 'ease-in', fill: 'forwards' });
+          cover.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 350, fill: 'forwards' }).onfinish = () => cover.remove();
+        }));
       };
   };
 
