@@ -147,6 +147,28 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 (() => {
   document.head.insertAdjacentHTML('beforeend', '<style>.busy header::before,.busy .tw-drop,.busy .tw-drop *{animation-play-state:paused!important}</style>');
   let timer;
+  // النسخة الخفيفة للموبايلات الضعيفة. للتجربة: ?lite=1 يشغلها و ?lite=0 يقفلها
+  let slow = false;
+  try {
+    const forced = new URLSearchParams(location.search).get('lite');
+    if (forced) localStorage.setItem('lite', forced);
+    const saved = localStorage.getItem('lite');
+    slow = saved ? saved === '1' : /Android/.test(navigator.userAgent) && navigator.deviceMemory <= 4;
+  } catch {}
+  window.lite = () => slow;
+  // بيقيس سرعة الرسم الفعلية: لو فريمات كتير اتأخرت يبقى الموبايل ضعيف
+  window.measure = ms => {
+    let first, last, frames = 0, late = 0;
+    const step = now => {
+      if (last) { frames++; if (now - last > 28) late++; }
+      first ??= now; last = now;
+      if (now - first < ms) return requestAnimationFrame(step);
+      let saved; try { saved = localStorage.getItem('lite'); } catch {}
+      if (!saved && frames && late / frames > .3) { slow = true; try { localStorage.setItem('lite', '1'); } catch {} }
+    };
+    requestAnimationFrame(step);
+  };
+  document.head.insertAdjacentHTML('beforeend', '<style>.lite-ghost,.lite-ghost *{box-shadow:none!important;text-shadow:none!important}</style>');
   window.busy = ms => {
     document.documentElement.classList.add('busy');
     clearTimeout(timer); timer = setTimeout(() => document.documentElement.classList.remove('busy'), ms);
@@ -196,6 +218,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
     e.preventDefault(); e.stopImmediatePropagation();
     if (counting) return;
     counting = true; document.activeElement?.blur();
+    window.measure?.(1000);
     spin(form.querySelector('button').getBoundingClientRect(), () => {
       ready = true; form.requestSubmit();
     });
@@ -309,6 +332,13 @@ document.head.insertAdjacentHTML('beforeend', `<style>
         }
         net.setAttribute('d', d);
       };
+      if (window.lite?.()) {
+        // خفيف: الشبكة تترسم مرة واحدة وتتحرك مع السؤال كقطعة واحدة
+        draw(2000);
+        ghost.classList.add('lite-ghost'); ghost.style.willChange = 'transform';
+        ghost.animate([{ transform: 'translate3d(0,0,0)' }, { transform: 'translate3d(0,12px,0)', offset: .3 }, { transform: `translate3d(0,${-(r.top + r.height + 180)}px,0)` }],
+          { duration: 420, easing: 'ease-in', fill: 'forwards' }).onfinish = () => ghost.remove();
+      } else {
       draw(0);
       let t0;
       const frame = now => {
@@ -324,6 +354,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
         t < 480 ? requestAnimationFrame(frame) : ghost.remove();
       };
       requestAnimationFrame(frame);
+      }
     }
     now.animate([
       { transform: 'translateY(-70px) rotate(-4deg)', opacity: 0 },

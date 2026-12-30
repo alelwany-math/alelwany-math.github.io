@@ -321,7 +321,8 @@ function show(){
   function softWeb(from){
     const wa=document.querySelector("header .owner");
     if(!wa)return;
-    const startY=scrollY;
+    const startY=scrollY, lite=window.lite?.();
+    if(lite)scrollTo({top:0,behavior:"instant"});
     const layer=el("div");layer.setAttribute("aria-hidden","true");
     layer.style.cssText="position:fixed;inset:0;z-index:97;overflow:hidden;pointer-events:none";
     layer.innerHTML=`<svg width="100%" height="100%" style="position:absolute;inset:0"><path fill="none" stroke="#e81c2e" stroke-width="1.8" stroke-linecap="round"/></svg>`;
@@ -342,15 +343,15 @@ function show(){
     window.sfx?.web();
     const frame=now=>{
       t0??=now;const t=(now-t0)*.775; // الحركة كلها ثانيتين
-      scrollTo({top:startY*(1-ease(clamp(t/450))),behavior:"instant"});
+      if(!lite)scrollTo({top:startY*(1-ease(clamp(t/450))),behavior:"instant"});
       const br=wa.getBoundingClientRect(), head=[br.left+br.width/2,br.bottom-2];
       const joint=[from.left+from.width/2,from.top-80];
-      const shot=boing(t/420), back=ease(clamp((t-1050)/300));
-      const wob=Math.sin(t/55)*26*Math.exp(-t/420)+Math.sin(t/90)*5;
+      const shot=lite?ease(clamp(t/300)):boing(t/420), back=ease(clamp((t-1050)/300));
+      const wob=lite?0:Math.sin(t/55)*26*Math.exp(-t/420)+Math.sin(t/90)*5;
       const low=[head[0]+(joint[0]-head[0])*shot*(1-back), head[1]+(joint[1]-head[1])*shot*(1-back)];
       const ctrl=[(head[0]+low[0])/2+wob*2,(head[1]+low[1])/2];
       let d=`M${f(head)}Q${f(ctrl)} ${f(low)}`;
-      const spread=boing((t-180)/480)*(1-clamp(back*1.8));
+      const spread=(lite?ease(clamp((t-180)/300)):boing((t-180)/480))*(1-clamp(back*1.8));
       const tips=Array.from({length:count},(_,i)=>{
         const e=[from.left+from.width*(.06+.88*i/(count-1)), from.top+from.height*(i%2?.82:.5)];
         return [low[0]+(e[0]-low[0])*spread, low[1]+(e[1]-low[1])*spread];
@@ -364,14 +365,14 @@ function show(){
             d+=`Q${f([(x[0]+y[0])/2,(x[1]+y[1])/2+(9+wob*.4)*k])} ${f(y)}`}
         }
       }
-      net.setAttribute("d",d);
+      if(net.getAttribute("d")!==d)net.setAttribute("d",d);
       dots.forEach((c,i)=>{
         const u=clamp((t-420-((i*3)%count)*40)/430);
         const p=u<.4?bez(tips[i],bends[i],low,u/.4):bez(low,ctrl,head,ease((u-.4)/.6));
         c.setAttribute("cx",p[0]);c.setAttribute("cy",p[1]);c.setAttribute("opacity",u>0&&u<1?1:0);
       });
       // الزرار بيتهز زي الجيلي لما الشبكة تمسكه، وبعدين يختفي
-      const s=t<260?0:Math.sin((t-260)/55)*.14*Math.exp(-(t-260)/190);
+      const s=lite||t<260?0:Math.sin((t-260)/55)*.14*Math.exp(-(t-260)/190);
       ghost.style.transform=`scale(${1+s},${1-s})`;
       ghost.style.opacity=1-clamp((t-850)/300);
       // أول دفعة وصلت: الرنة والتوهج
@@ -390,6 +391,8 @@ function show(){
       pill.setAttribute("aria-hidden","true");
       pill.style.cssText=`position:absolute;z-index:98;display:grid;place-items:center;overflow:hidden;white-space:nowrap;pointer-events:none;background:linear-gradient(160deg,#ffffff4d,#ffffff0f 48%,#e81c2e40);color:#fff;border-radius:999px;font-family:${cs.fontFamily};font-size:${cs.fontSize};font-weight:800`;
       for(const p of ["backdrop-filter","-webkit-backdrop-filter"])pill.style.setProperty(p,"blur(14px) saturate(1.8)","important");
+      if(lite)for(const p of ["backdrop-filter","-webkit-backdrop-filter"])pill.style.removeProperty(p);
+      if(lite)pill.style.backgroundColor="#140a0ee6";
       document.body.append(pill);wa.style.visibility="hidden";
       // حركة زنبركية: بتعدي المقاس حاجة بسيطة وتستقر بنعومة
       const spring=(t,z,w)=>{const d=w*Math.sqrt(1-z*z);return 1-Math.exp(-z*w*t)*(Math.cos(d*t)+z*w/d*Math.sin(d*t))};
@@ -410,6 +413,8 @@ function show(){
       }
       // الرقم بيختفي تحت الزجاج علشان ما يبانش من وراه
       if(phone!==wa)phone.animate([{opacity:1},{opacity:0,offset:.1},{opacity:0,offset:.75},{opacity:1,offset:.9},{opacity:1}],{duration:time});
+      // خفيف: توهج طبقة واحدة من غير ظل على الكلام
+      if(lite)keys.forEach((k,i)=>{delete k.textShadow;k.boxShadow=i===keys.length-1?"0 0 0 0 #ff1f33":"0 0 0 2px #ff1f33, 0 0 18px 4px #ff1f33"});
       pill.animate(keys,{duration:time,easing:"linear",fill:"forwards"}).onfinish=()=>{
         pill.remove();wa.style.visibility="";
         ($("result").hidden?$("score"):$("result")).scrollIntoView({behavior:"smooth",block:"center"});
@@ -462,7 +467,7 @@ function show(){
 }
 const sc=document.createElement("script");sc.src="exam"+(id||0)+".js?v="+Date.now();sc.onload=sc.onerror=show;document.head.append(sc);
 </script>
-<script src="theme.js?v=19"></script>
+<script src="theme.js?v=20"></script>
 <script>document.getElementById("cloak").remove()</script>
 </body>
 </html>
