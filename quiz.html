@@ -273,10 +273,12 @@ function show(){
   submit.append(icon);submit.setAttribute("aria-expanded","false");
   const yes=button("متأكد","btn"),more=button("أكمل","btn");
   const missing=el("p");missing.style.cssText="text-align:center;font-weight:800;margin-top:10px";
-  inner.append(missing,yes,more);menu.append(inner);menu.inert=true;wrap.append(submit,menu);
+  const row=el("div");row.style.cssText="display:flex;gap:10px;padding:10px";
+  for(const b of [yes,more])b.style.cssText="flex:1;min-width:0;width:auto;margin:0";
+  row.append(yes,more);inner.append(missing,row);menu.append(inner);menu.inert=true;wrap.append(submit,menu);
   const toggle=on=>{
     const n=ex.questions.filter((_,i)=>picks[i]===undefined).length;
-    missing.textContent=n?`⚠️ أسئلة من غير إجابة: ${n}`:"";wrap.classList.toggle("open",on);submit.setAttribute("aria-expanded",on);menu.inert=!on;
+    missing.textContent=n===0?"✅ حليت كل الأسئلة":n===1?"⚠️ فاضلك سؤال واحد ما حلتوش":n===2?"⚠️ فاضلك سؤالين ما حلتهمش":`⚠️ فاضلك ${n} ${n<=10?"أسئلة":"سؤال"} ما حلتهمش`;wrap.classList.toggle("open",on);submit.setAttribute("aria-expanded",on);menu.inert=!on;
     if(on)setTimeout(()=>menu.scrollIntoView({behavior:"smooth",block:"nearest"}),350)};
   $("list").append(nav,wrap);$("list").prepend(bar);
   // أقرب سؤال لسه فيه وقت بعد رقم معين
@@ -363,37 +365,25 @@ function show(){
     // رعشة بعد كل شدة وبتهدى بالتدريج
     const jolt=a=>a<=0?0:Math.exp(-a/240)*Math.sin(a/28);
     // المواعيد بالملي ثانية: كل صوت بيبدأ بعد اللي قبله
-    const SHOT=80, PULL=550, TRAVEL=450, GAP=60, FIRST=PULL+TRAVEL, LAST=FIRST+GAP*9, DING=LAST+70, END=2450;
+    const SHOT=80, PULL=550, TRAVEL=450, GAP=60, FIRST=PULL+TRAVEL, LAST=FIRST+GAP*9, DING=LAST+70, END=2700;
     // موبايل ضعيف؟ ذاكرة 4 جيجا أو أقل، أو 4 أنوية أو أقل، أو الفريمات طلعت بطيئة أثناء المشهد
     // للتجربة: ضيف lite=1 أو lite=0 في آخر رابط الصفحة
     const forced=new URLSearchParams(location.search).get("lite");
     let lite=forced==="1"||(forced!=="0"&&((navigator.deviceMemory||8)<=4||(!/iPhone|iPad/.test(navigator.userAgent)&&(navigator.hardwareConcurrency||8)<=4))), last=0, frames=0, slow=0;
     let t0,shot=false,pulled=false,grown=false,rang=false;
-    // حركة زي الدايناميك آيلاند: زنبرك واحد متصل، من غير أي قطع بين الفتح والقفل
+    // زي الدايناميك آيلاند: زنبرك واحد، بيفرد لعرض الشاشة من فوق لتحت ويلم تاني
     const grow=()=>{
       const w0=pill.offsetWidth, h0=pill.offsetHeight, time=END-FIRST-120, hold=DING-FIRST+350, keys=[];
       const spring=(ms,z,w)=>{if(ms<=0)return 0;const t=ms/1000,d=w*Math.sqrt(1-z*z);return 1-Math.exp(-z*w*t)*(Math.cos(d*t)+z*w/d*Math.sin(d*t))};
+      pill.style.top=py-h0/2+"px";pill.style.translate="-50% 0";pill.style.background="#000";
       for(let i=0;i<=90;i++){
-        const ms=time*i/90, end=i===90;
-        const pw=end?0:spring(ms,.72,16)-spring(ms-hold,.82,17);
-        const ph=end?0:spring(ms-30,.65,17)-spring(ms-hold,.8,18);
-        keys.push({width:w0+(W-20-w0)*pw+"px",height:h0+14*ph+"px"});
+        const ms=time*i/90, p=i===90?0:spring(ms,.68,14)-spring(ms-hold,.84,15), g=clamp(p);
+        const key={width:w0+(W-22-w0)*p+"px",height:h0+(84-h0)*p+"px",fontSize:20+4*p+"px",borderRadius:h0/2+(42-h0/2)*g+"px"};
+        if(!lite)key.boxShadow=`0 0 0 ${(1.5*g).toFixed(1)}px #ff1f33, 0 0 ${(24*g).toFixed(1)}px ${(4*g).toFixed(1)}px #ff1f33aa, 0 0 ${(60*g).toFixed(1)}px ${(8*g).toFixed(1)}px #b3001b66`;
+        keys.push(key);
       }
-      // التوهج بيتحط مرة واحدة بدل ما يترسم بقيمة جديدة كل لحظة
-      // الخفيف: نفس الاستطالة، بس التوهج إطارين من غير أي ضبابية
-      if(lite){
-        pill.style.boxShadow="0 0 0 2px #ff1f33,0 0 0 6px #ff1f3355,0 0 0 11px #ff1f3322";
-        setTimeout(()=>pill.style.boxShadow="none",hold+150);
-        pill.animate(keys,{duration:time,easing:"linear"});return;
-      }
-      // القوي بس: ليكويد جلاس كامل، وتوهج الهالة الأصلية بنبضه
-      for(const k of ["backdrop-filter","-webkit-backdrop-filter"])pill.style.setProperty(k,"blur(14px) saturate(1.8)","important");
-      keys.forEach((key,i)=>{
-        const ms=time*i/90, g=i===90?0:Math.max(0,Math.min(1,spring(ms,.72,16)-spring(ms-hold,.82,17)));
-        const beat=1+.25*Math.sin(Math.max(0,ms-180)/110), r=v=>(v*g*beat).toFixed(1)+"px";
-        key.boxShadow=`0 0 0 ${(2*g).toFixed(1)}px #ff1f33, 0 0 ${r(14)} ${r(4)} #ff1f33, 0 0 ${r(36)} ${r(8)} #ff0033aa, 0 0 ${r(64)} ${r(10)} #b3001b80, inset 0 1px 2px #ffffffd0, inset 0 -8px 16px #ff1f3366, inset 0 0 0 1px #ffffff55`;
-        key.textShadow=`0 0 ${r(10)} #ff1f33`;
-      });
+      // الضعيف: من غير توهج، حد أحمر بس
+      pill.style.boxShadow=lite?"0 0 0 2px #ff1f33":"none";
       pill.animate(keys,{duration:time,easing:"linear"});
     };
     const frame=now=>{
@@ -408,26 +398,31 @@ function show(){
       const head=[W/2,py+18], top=by-bh*.1*(t>PULL&&t<LAST?Math.abs(Math.sin((t-PULL)/90)):0);
       const q=jolt(t-SHOT-200)+.7*jolt(t-PULL)+.6*jolt(t-LAST), hum=t>PULL&&t<LAST?3*Math.sin(t/24):0;
       const joint=[W/2+16*q+hum, by+bh/2+10*q];
-      const down=elastic((t-SHOT)/420), open=elastic((t-SHOT-180)/500)*(1-clamp(back*2));
+      const down=elastic((t-SHOT)/420), open=Math.min(1,elastic((t-SHOT-180)/500))*(1-clamp(back*2));
       const low=mix(head,joint,down*(1-clamp(back*2-1)));
       const sway=34*Math.exp(-Math.max(0,t-SHOT)/450)*Math.sin(t/45)+22*q+2*hum;
       let d=back<1?`M${f(head)}Q${f([W/2+sway,(head[1]+low[1])/2])} ${f(low)}`:"";
-      // ١٢ نقطة على محيط بيضاوي بيلف الزرار كله
-      const N=12, rx=Math.min(bw/2+6,W/2-4)*(1+.09*q), ry=(bh/2+16)*(1-.14*q);
-      const ends=Array.from({length:N},(_,i)=>{const a=i/N*2*Math.PI;return [W/2+rx*Math.cos(a), by+bh/2+ry*Math.sin(a)]});
+      // نقط على حرف الزرار نفسه (كبسولة) علشان الشبكة ما تطلعش براه
+      const N=20, sx=1+.09*q, sy=1-.14*q, R=bh/2, L=Math.max(0,bw-bh), P=2*L+2*Math.PI*R;
+      const edge=d=>{
+        if(d<L)return [-L/2+d,-R];d-=L;
+        if(d<Math.PI*R){const a=d/R-Math.PI/2;return [L/2+R*Math.cos(a),R*Math.sin(a)]}d-=Math.PI*R;
+        if(d<L)return [L/2-d,R];d-=L;
+        const a=d/R+Math.PI/2;return [-L/2+R*Math.cos(a),R*Math.sin(a)]};
+      const ends=Array.from({length:N},(_,i)=>{const p=edge(i*P/N);return [W/2+p[0]*sx, by+R+p[1]*sy]});
       let o="";
       if(open>.01){
         const tip=ends.map(e=>mix(low,e,open));
         tip.forEach(p=>o+=`M${f(low)}L${f(p)}`);
-        for(const k of [.35,.68,1]){
+        for(const k of [.25,.5,.75,1]){
           o+=`M${f(mix(low,tip[0],k))}`;
-          for(let i=1;i<=N;i++){const x=mix(low,tip[i-1],k),y=mix(low,tip[i%N],k),m=mix(low,mix(x,y,.5),.9+.01*hum);o+=`Q${f(mix(low,m,1))} ${f(y)}`}
+          for(let i=1;i<=N;i++){const x=mix(low,tip[i-1],k),y=mix(low,tip[i%N],k),m=mix(low,mix(x,y,.5),Math.min(1,.9+.07*q+.01*hum));o+=`Q${f(mix(low,m,1))} ${f(y)}`}
         }
       }
       path.setAttribute("d",d||"M0 0");oval.setAttribute("d",o||"M0 0");
       dots.forEach((c,i)=>{
         const u=(t-PULL-i*GAP)/TRAVEL, on=u>0&&u<1;c.style.display=on?"":"none";
-        if(on){const p=u<.4?mix(ends[(i*5)%N],joint,u/.4):mix(joint,head,(u-.4)/.6);c.setAttribute("cx",p[0]);c.setAttribute("cy",p[1])}
+        if(on){const p=u<.4?mix(ends[(i*7)%N],joint,u/.4):mix(joint,head,(u-.4)/.6);c.setAttribute("cx",p[0]);c.setAttribute("cy",p[1])}
       });
       box.style.transform=`scale(${1+.09*q},${1-.14*q})`;
       box.style.opacity=1-clamp((t-LAST)/250);
