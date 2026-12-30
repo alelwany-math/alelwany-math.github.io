@@ -242,11 +242,11 @@ document.head.insertAdjacentHTML('beforeend', `<style>
       src.start(t);
     },
     web() { thwip(); },
-    // سحب البيانات: تكة لكل نقطة ونغمتها بتعلى، وآخر واحدة «بلوب»
-    suck(i, last) {
+    // صوت السحب: تكات رقمية ورا بعض ونغمتها بتعلى طول ما البيانات بتتسحب
+    pull(len) {
       if (!ac) return;
-      if (last) tone('sine', 700, 220, .22, .5);
-      else tone('square', 900 + i * 130, 900 + i * 130, .045, .09);
+      const n = 16;
+      for (let i = 0; i < n; i++) tone('square', 500 + i * 90, 700 + i * 90, .05, .1, len * i / n);
     },
     hit() {
       if (!ac) return;

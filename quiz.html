@@ -312,81 +312,76 @@ function show(){
   next.onclick=()=>go(cur+1);
   submit.onclick=()=>toggle(!wrap.classList.contains("open"));
   more.onclick=()=>toggle(false);
-  // وقت التسليم: جدار إزاز أحمر، وشبكة مطاطية من اسم المستر بتسحب الإجابات
+  // وقت التسليم: نفس ستايل الفيديو. خيط من الاسم، شبكة مطاطة على الزرار، وسحب وبعده رنة
   function flyToChat(done){
     const W=innerWidth, H=innerHeight, font=getComputedStyle(document.querySelector("header .owner")||document.body).fontFamily;
-    const layer=(css,z)=>{const d=el("div");d.setAttribute("aria-hidden","true");d.style.cssText=`position:fixed;z-index:${z};`+css;document.body.append(d);return d};
-    // إزاز من غير blur علشان الأجهزة الضعيفة
-    const glass=layer("inset:0;background:linear-gradient(115deg,transparent 30%,#ffffff1f 42%,transparent 54%,#ffffff12 62%,transparent 70%),radial-gradient(circle at 50% 35%,#5c0810f5,#1c0205fc);box-shadow:inset 0 0 0 2px #ff1f3355",200);
-    glass.animate([{opacity:0},{opacity:1}],{duration:250});
-    // زرار التسليم بينزل لمكانه في المشهد
-    const r=submit.getBoundingClientRect(), bw=Math.min(r.width,W-40), bx=(W-bw)/2, by=H*.66, bh=r.height;
-    const box=layer(`left:${bx}px;top:${by}px;width:${bw}px;margin:0;transform-origin:50% 100%`,201);box.className="handin";
-    const copy=submit.cloneNode(true);copy.disabled=false;copy.style.width="100%";box.append(copy);
-    box.animate([{translate:`${r.left-bx}px ${r.top-by}px`},{translate:"0 0"}],{duration:250,easing:"ease-out"});
-    // اسم المستر في هالة صغيرة في النص (من غير صوت)
-    const cy=H*.3, NS="http://www.w3.org/2000/svg";
-    const pill=layer(`left:50%;top:${cy}px;translate:-50% -50%;padding:8px 18px;border-radius:999px;white-space:nowrap;color:#fff;font:800 18px ${font};background:linear-gradient(160deg,#ffffff4d,#ffffff0f 48%,#e81c2e66);box-shadow:0 0 0 1px #ff1f33,0 0 14px #ff1f33`,203);
+    // باقي الصفحة بيتخفي علشان الموبايل ميرسمش غير الأنيميشن
+    const page=[...document.body.children].filter(n=>!/^(SCRIPT|STYLE)$/.test(n.tagName));
+    const showPage=on=>page.forEach(n=>n.style.visibility=on?"":"hidden");
+    const layer=(tag,css)=>{const d=el(tag);d.setAttribute("aria-hidden","true");d.style.cssText="position:fixed;"+css;document.body.append(d);return d};
+    const dim=layer("div","inset:0;z-index:200;background:#1c0306");
+    const r=submit.getBoundingClientRect(), bw=r.width, bh=r.height, bx=(W-bw)/2, by=H*.74;
+    const box=layer("div",`z-index:201;left:${bx}px;top:${by}px;width:${bw}px;height:${bh}px;display:grid;place-items:center;border-radius:999px;background:#d80a30;color:#fff;font:800 16px ${font}`);
+    box.textContent="تسليم الامتحان";
+    box.animate([{translate:`${r.left-bx}px ${r.top-by}px`},{translate:"0 0"}],{duration:220,easing:"ease-out"});
+    showPage(false);
+    const py=Math.max(56,H*.09);
+    const pill=layer("div",`z-index:203;box-sizing:border-box;text-align:center;left:50%;top:${py}px;translate:-50% -50%;padding:8px 18px;border-radius:999px;white-space:nowrap;color:#fff;font:800 20px ${font};background:linear-gradient(160deg,#5a5557,#2a2024 55%,#4a1019)`);
     pill.textContent="أ. أحمد علواني";
-    pill.animate([{scale:0},{scale:1.15},{scale:1}],{duration:250,delay:50,fill:"backwards"});
-    const net=document.createElementNS(NS,"svg");net.setAttribute("aria-hidden","true");net.style.cssText="position:fixed;inset:0;width:100%;height:100%;z-index:202;pointer-events:none;overflow:visible";
-    const path=document.createElementNS(NS,"path");path.style.cssText="fill:none;stroke:#fff;stroke-width:1.4;stroke-linecap:round;opacity:.92";net.append(path);
-    const dots=Array.from({length:10},()=>{const c=document.createElementNS(NS,"circle");c.setAttribute("r",4.5);c.setAttribute("fill","#fff");c.style.display="none";net.append(c);return c});
+    const NS="http://www.w3.org/2000/svg", net=document.createElementNS(NS,"svg");
+    net.setAttribute("aria-hidden","true");net.style.cssText="position:fixed;inset:0;width:100%;height:100%;z-index:202;pointer-events:none;overflow:visible";
+    const path=document.createElementNS(NS,"path");path.style.cssText="fill:none;stroke:#e81c2e;stroke-width:1.6;stroke-linecap:round";net.append(path);
+    const dots=Array.from({length:10},()=>{const c=document.createElementNS(NS,"circle");
+      for(const [k,v] of [["r",3],["fill","#fff"],["stroke","#e81c2e"],["stroke-width",2]])c.setAttribute(k,v);
+      c.style.display="none";net.append(c);return c});
     document.body.append(net);
-    const clamp=v=>Math.max(0,Math.min(1,v));
-    // ارتداد مطاطي
+    const clamp=v=>Math.max(0,Math.min(1,v)), mix=(a,b,k)=>[a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k], f=p=>p[0].toFixed(1)+" "+p[1].toFixed(1);
     const elastic=u=>u<=0?0:u>=1?1:1-Math.exp(-5*u)*Math.cos(11*u);
-    const START=200, DOTS=850, TRAVEL=350, GAP=60, FIRST=DOTS+TRAVEL, LAST=FIRST+GAP*9, END=LAST+560;
-    const ends=[[0,0],[.25,0],[.5,0],[.75,0],[1,0],[1,1],[.5,1],[0,1]];
-    let t0,shot=false,got=0;
+    // المواعيد بالملي ثانية: كل صوت بيبدأ بعد اللي قبله
+    const SHOT=80, PULL=550, TRAVEL=450, GAP=60, FIRST=PULL+TRAVEL, LAST=FIRST+GAP*9, DING=LAST+70, END=2450;
+    let t0,shot=false,pulled=false,grown=false,rang=false;
     const grow=()=>{
-      window.sfx?.hit();
-      navigator.vibrate?.([150,30,110,40,80,50,55,60,35,70,20]);
-      // نفس حركة الهالة الأصلية: تكبر بزنبرك، تفضل منورة، وترجع
+      const w0=pill.offsetWidth, time=END-FIRST-120, hold=DING-FIRST+350, keys=[];
       const spring=(t,z,w)=>{const d=w*Math.sqrt(1-z*z);return 1-Math.exp(-z*w*t)*(Math.cos(d*t)+z*w/d*Math.sin(d*t))};
-      const close=LAST-FIRST, time=close+450, keys=[];
-      for(let i=0;i<=144;i++){
-        const ms=time*i/144, p=i===144?0:ms<close?spring(ms/1000,.68,19):1-spring((ms-close)/1000,.9,22);
+      for(let i=0;i<=120;i++){
+        const ms=time*i/120, p=i===120?0:ms<hold?spring(ms/1000,.6,18):1-spring((ms-hold)/1000,.9,22);
         const g=clamp(p), beat=1+.25*Math.sin(ms/110), v=n=>(n*g*beat).toFixed(1)+"px";
-        keys.push({scale:1+.6*p,boxShadow:`0 0 0 ${(1+g).toFixed(1)}px #ff1f33, 0 0 ${v(14)} ${v(4)} #ff1f33, 0 0 ${v(36)} ${v(8)} #ff0033aa, 0 0 ${v(64)} ${v(10)} #b3001b80`});
+        keys.push({width:w0+(W-16-w0)*p+"px",borderRadius:(999-981*g)+"px",boxShadow:`0 0 0 ${(2*g).toFixed(1)}px #ff1f33, 0 0 ${v(14)} ${v(4)} #ff1f33, 0 0 ${v(36)} ${v(8)} #ff0033aa, 0 0 ${v(64)} ${v(10)} #b3001b80, inset 0 1px 2px #ffffffd0, inset 0 -8px 16px #ff1f3366`});
       }
       pill.animate(keys,{duration:time,easing:"linear"});
     };
     const frame=now=>{
       t0??=now;const t=now-t0;
-      const ax=W/2, ay=cy+18, out=1-clamp((t-LAST-100)/250);
-      const reach=elastic((t-START)/450)*out, spread=elastic((t-START-280)/400)*out;
-      // المربع بيتشد لفوق وهو بيتسحب
-      const pull=t>DOTS&&t<LAST?Math.abs(Math.sin((t-DOTS)/80)):0;
-      box.style.transform=`scaleY(${1+.12*pull})`;
-      const top=by-bh*.12*pull;
-      if(t>=START&&!shot){shot=true;window.sfx?.web()}
-      const P=([u,v])=>[bx+u*bw, v?by+bh:top];
-      let d="";
-      if(reach>.01){
-        const tips=ends.slice(0,5).map(e=>{const [x,y]=P(e);return [ax+(x-ax)*reach, ay+(y-ay)*reach]});
-        const wob=14*Math.exp(-Math.max(0,t-START)/500)*Math.sin(t/45);
-        tips.forEach(([x,y])=>d+=`M${ax} ${ay}Q${(ax+x)/2+wob} ${(ay+y)/2} ${x} ${y}`);
-        // خيوط عرضية بين الخيوط النازلة
-        for(const k of [.35,.6,.82]) tips.forEach(([x,y],i)=>{const q=[ax+(x-ax)*k, ay+(y-ay)*k];
-          if(!i)d+=`M${q}`;else{const [px,py]=tips[i-1];d+=`Q${(ax+(px-ax)*k+q[0])/2} ${(ay+(py-ay)*k+q[1])/2+10*k} ${q}`}});
-      }
-      if(spread>.01){
-        // الشبكة بتتفرش على المربع كله
-        const mx=bx+bw/2, my=(top+by+bh)/2;
-        for(const k of [1,.66,.33]){const q=ends.map(e=>{const [x,y]=P(e);return [mx+(x-mx)*spread*k, my+(y-my)*spread*k]});
-          d+=`M${q[0]}`+q.map((_,i)=>{const n=q[(i+1)%q.length];return `Q${(q[i][0]+n[0])/2*.85+mx*.15} ${(q[i][1]+n[1])/2*.85+my*.15} ${n}`}).join("")}
-        ends.forEach(e=>{const [x,y]=P(e);d+=`M${mx} ${my}L${mx+(x-mx)*spread} ${my+(y-my)*spread}`});
+      if(!shot&&t>=SHOT){shot=true;window.sfx?.web()}
+      if(!pulled&&t>=PULL){pulled=true;window.sfx?.pull((LAST-PULL)/1000)}
+      if(!grown&&t>=FIRST){grown=true;grow()}
+      if(!rang&&t>=DING){rang=true;window.sfx?.hit();navigator.vibrate?.([150,30,110,40,80,50,55])}
+      const back=clamp((t-DING-200)/300);
+      const head=[W/2,py+18], top=by-bh*.1*(t>PULL&&t<LAST?Math.abs(Math.sin((t-PULL)/90)):0);
+      const joint=[W/2,by-Math.min(100,H*.15)];
+      const down=elastic((t-SHOT)/380), open=elastic((t-SHOT-180)/450)*(1-clamp(back*2));
+      const low=mix(head,joint,down*(1-clamp(back*2-1)));
+      const sway=18*Math.exp(-Math.max(0,t-SHOT)/350)*Math.sin(t/55);
+      let d=back<1?`M${f(head)}Q${f([W/2+sway,(head[1]+low[1])/2])} ${f(low)}`:"";
+      const ends=Array.from({length:7},(_,i)=>[bx+bw*(.03+.94*i/6),top+bh*(i%2?1.3:1.05)]);
+      if(open>.01){
+        const tip=ends.map(e=>mix(low,e,open));
+        tip.forEach(p=>d+=`M${f(low)}L${f(p)}`);
+        for(const k of [.3,.52,.75,1]){
+          d+=`M${f(mix(low,tip[0],k))}`;
+          for(let i=1;i<7;i++){const x=mix(low,tip[i-1],k),y=mix(low,tip[i],k);d+=`Q${f([(x[0]+y[0])/2,(x[1]+y[1])/2-9*k])} ${f(y)}`}
+        }
       }
       path.setAttribute("d",d||"M0 0");
-      // النقط البيضا بتطلع من الشبكة للاسم
       dots.forEach((c,i)=>{
-        const u=(t-DOTS-i*GAP)/TRAVEL, on=u>0&&u<1;c.style.display=on?"":"none";
-        if(on){const [x,y]=P(ends[i%5]), k=u*u;c.setAttribute("cx",x+(ax-x)*k);c.setAttribute("cy",y+(ay-y)*k)}
+        const u=(t-PULL-i*GAP)/TRAVEL, on=u>0&&u<1;c.style.display=on?"":"none";
+        if(on){const p=u<.4?mix(ends[(i*3)%7],joint,u/.4):mix(joint,head,(u-.4)/.6);c.setAttribute("cx",p[0]);c.setAttribute("cy",p[1])}
       });
-      while(got<10&&t>=FIRST+got*GAP){if(!got)grow();window.sfx?.suck(got,got===9);got++}
+      box.style.opacity=1-clamp((t-LAST)/250);
+      dim.style.opacity=1-clamp((t-END+250)/250);
+      if(t>END-250){showPage(true);scrollTo({top:0,behavior:"instant"});pill.style.opacity=1-clamp((t-END+120)/120)}
       if(t<END)requestAnimationFrame(frame);
-      else{[glass,box,pill,net].forEach(n=>n.remove());scrollTo({top:0,behavior:"instant"});done()}
+      else{[dim,box,pill,net].forEach(n=>n.remove());done()}
     };
     requestAnimationFrame(frame);
   }
@@ -428,7 +423,7 @@ function show(){
 }
 const sc=document.createElement("script");sc.src="exam"+(id||0)+".js?v="+Date.now();sc.onload=sc.onerror=show;document.head.append(sc);
 </script>
-<script src="theme.js?v=19"></script>
+<script src="theme.js?v=20"></script>
 <script>document.getElementById("cloak").remove()</script>
 </body>
 </html>
