@@ -273,23 +273,46 @@ document.head.insertAdjacentHTML('beforeend', `<style>
       ghost.querySelectorAll('input[type=file]').forEach(x => x.remove());
       ghost.style.cssText += `;position:fixed;left:${r.left}px;top:${r.top}px;width:${r.width}px;margin:0;z-index:50;pointer-events:none;animation:none`;
       ghost.setAttribute('aria-hidden', 'true');
-      // شبكة سبايدر مان: خيوط من نقطة فوق بتتفرش على حرف المربع من غير ما تغطي الكلام
+      // شبكة طرية: بتترمي وتتمرجح زي المطاط، والسؤال يتمط وهي بتسحبه
       const w = r.width, H = 130, n = 8, top = 18;
-      const end = i => [w * (.06 + .88 * i / n), H - (i === 0 || i === n ? 0 : 3)];
-      const on = (i, k) => { const [x, y] = end(i); return [w / 2 + (x - w / 2) * k, top + (y - top) * k]; };
-      const f = v => v.map(c => c.toFixed(1)).join(' ');
-      let net = `M${w / 2} -900V${top}`;
-      for (let i = 0; i <= n; i++) net += `M${w / 2} ${top}L${f(end(i))}l${i < n / 2 ? -9 : 9} 9M${f(end(i))}l0 11`;
-      for (const k of [.28, .5, .72, .92]) {
-        net += `M${f(on(0, k))}`;
-        for (let i = 0; i < n; i++) { const a = on(i, k), b = on(i + 1, k); net += `Q${f([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2 - 14 * k])} ${f(b)}`; }
-      }
-      ghost.insertAdjacentHTML('beforeend', `<svg width="${w}" height="${H}" style="position:absolute;left:0;bottom:calc(100% - 12px);overflow:visible;transform-origin:50% 0 "><path d="${net}" fill="none" stroke="#e81c2e" stroke-width="1.8" stroke-linecap="round"/></svg>`);
+      ghost.insertAdjacentHTML('beforeend', `<svg width="${w}" height="${H}" style="position:absolute;left:0;bottom:calc(100% - 12px);overflow:visible"><path fill="none" stroke="#e81c2e" stroke-width="1.8" stroke-linecap="round"/></svg>`);
+      const net = ghost.lastElementChild.firstElementChild;
       document.body.append(ghost);
-      // الأول الشبكة تترمي على السؤال، وبعدين تسحبه
-      ghost.lastElementChild.animate([{ clipPath: 'inset(-900px 0 100% 0)' }, { clipPath: 'inset(-900px 0 -20px 0)' }], { duration: 140, easing: 'ease-in', fill: 'backwards' });
-      ghost.animate([{ translate: '0 0' }, { translate: '0 0', offset: .34 }, { translate: '0 16px', offset: .5 }, { translate: '0 -100vh' }], { duration: 460, easing: 'ease-in', fill: 'forwards' })
-        .onfinish = () => ghost.remove();
+      ghost.style.transformOrigin = '50% 0';
+      const f = v => v.map(c => c.toFixed(1)).join(' ');
+      const boing = u => u <= 0 ? 0 : u >= 1 ? 1 : 1 - Math.exp(-6 * u) * Math.cos(10 * u);
+      const draw = t => {
+        const shot = boing(t / 260), wob = Math.sin(t / 32) * 18 * Math.exp(-t / 210);
+        const joint = [w / 2 + wob, top];
+        const tips = Array.from({ length: n + 1 }, (_, i) => {
+          const x = w * (.06 + .88 * i / n), y = H - (i === 0 || i === n ? 0 : 3);
+          return [joint[0] + (x - joint[0]) * shot, joint[1] + (y - joint[1]) * shot];
+        });
+        const bend = tips.map((p, i) => [(joint[0] + p[0]) / 2 + wob * (i % 2 ? .8 : -.8), (joint[1] + p[1]) / 2 + 7]);
+        const on = (i, k) => [0, 1].map(j => (1 - k) * (1 - k) * joint[j] + 2 * (1 - k) * k * bend[i][j] + k * k * tips[i][j]);
+        let d = `M${w / 2} -900Q${f([w / 2 + wob * 3, -440])} ${f(joint)}`;
+        tips.forEach((p, i) => d += `M${f(joint)}Q${f(bend[i])} ${f(p)}`);
+        for (const k of [.3, .55, .76, .95]) {
+          d += `M${f(on(0, k))}`;
+          for (let i = 1; i <= n; i++) { const a = on(i - 1, k), c = on(i, k); d += `Q${f([(a[0] + c[0]) / 2, (a[1] + c[1]) / 2 + (7 + wob * .4) * k])} ${f(c)}`; }
+        }
+        net.setAttribute('d', d);
+      };
+      draw(0);
+      let t0;
+      const frame = now => {
+        t0 ??= now;
+        const t = now - t0;
+        draw(t);
+        // لحظة ما تمسكه ينزل سنة، وبعدين يتمط ويتشد لفوق
+        const dip = Math.sin(Math.min(1, Math.max(0, (t - 130) / 110)) * Math.PI) * 14;
+        const p = Math.min(1, Math.max(0, (t - 220) / 260)), pull = p * p;
+        ghost.style.translate = `0 ${dip - pull * (r.top + r.height + 180)}px`;
+        const stretch = Math.sin(p * Math.PI) * .07;
+        ghost.style.transform = `scale(${1 - stretch},${1 + stretch})`;
+        t < 480 ? requestAnimationFrame(frame) : ghost.remove();
+      };
+      requestAnimationFrame(frame);
     }
     now.animate([
       { transform: 'translateY(-70px) rotate(-4deg)', opacity: 0 },
