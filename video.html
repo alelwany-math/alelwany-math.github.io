@@ -130,17 +130,10 @@ nav{flex-wrap:wrap}
 #panel .opts button{margin:0;text-align:center;padding:5px 8px}
 /* والموبايل بالطول المربع بيكبر شوية عشان السؤال ياخد راحته */
 #stage.asking:not(.big) #screen{aspect-ratio:auto;height:370px}
-/* العرض الكبير: ولو الموبايل ماسكه بالطول بنلف الفيديو بالعرض */
-#stage.big{position:fixed;z-index:300;margin:0;background:#000;top:0;left:0;width:100vw;height:100vh;height:100dvh}
-#stage.big #screen{width:100%;height:100%;aspect-ratio:auto;border:0;border-radius:0}
-@media(orientation:portrait){#stage.big{width:100vh;width:100dvh;height:100vw;transform-origin:0 0;transform:translateX(100vw) rotate(90deg)}}
-#close{display:none}
-#stage.big #close{display:block;position:absolute;z-index:3;top:50%;right:8px;translate:0 -50%;font:inherit;font-weight:800;width:42px;height:42px;border-radius:50%;border:1px solid #fff8;background:#000a;color:#fff;cursor:pointer}
-body.locked{overflow:hidden}
 #panel .q .btn{text-align:center}
 #panel .btn{margin:12px 0 0 8px;font:inherit;font-weight:800;cursor:pointer}
-#bar{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:16px}
-#bar button{font:inherit;cursor:pointer;padding:6px 18px}
+#progress{text-align:center;margin-bottom:4px}
+#hint{text-align:center;font-size:14px;color:var(--muted);margin-bottom:16px}
 </style>
 <link rel="manifest" href="manifest.json?v=6">
 <meta name="theme-color" content="#0b0b0e">
@@ -150,8 +143,8 @@ body.locked{overflow:hidden}
 <body>
 <header><div class="wrap"><nav><span class="logo">π</span><a href="./" style="color:#fff;text-decoration:none">العلواني في الرياضيات</a><span class="owner">أ. أحمد علواني</span><a class="wa" href="https://wa.me/201010682378" target="_blank" rel="noopener" aria-label="كلمنا على واتساب"><i><img src="https://cdn.jsdelivr.net/npm/simple-icons@13/icons/whatsapp.svg" alt="واتساب" width="22" height="22"></i><bdi dir="ltr">01010682378</bdi></a></nav></div></header>
 <main class="box"><h2 id="title">جاري التحميل...</h2>
-<div id="stage" hidden><div id="screen"><div id="player"></div><div id="panel" aria-live="assertive"></div><button id="close" type="button" aria-label="تصغير الفيديو">✕</button></div></div>
-<div id="bar" hidden><span id="progress"></span><button id="full" class="btn" type="button">⛶ اعرض بالعرض</button></div>
+<div id="stage" hidden><div id="screen"><div id="player"></div><div id="panel" aria-live="assertive"></div></div></div>
+<p id="progress" hidden></p><p id="hint" hidden>لو الفيديو وقف وإنت مكبّره، اخرج من ملء الشاشة عشان تشوف السؤال.</p>
 <p><a class="btn" href="./">رجوع</a></p></main>
 <script>
 const $=id=>document.getElementById(id);
@@ -165,16 +158,12 @@ function show(){
   const v=(window.VIDEOS||[]).find(x=>x.id===id);
   if(!v){$("title").textContent="الفيديو ده مش موجود.";return}
   $("title").textContent=v.title;document.title=v.title+" | العلواني في الرياضيات";
-  const qs=(v.questions||[]).map(x=>({...x,t:seconds(x.at),done:false,wrong:false})).sort((a,b)=>a.t-b.t);
+  const qs=(v.questions||[]).map(x=>({...x,t:seconds(x.at),done:false,wrong:false,tries:0})).sort((a,b)=>a.t-b.t);
   const stage=$("stage"),panel=$("panel");
   let player,open=null,back=null;
-  stage.hidden=$("bar").hidden=false;
+  stage.hidden=$("progress").hidden=$("hint").hidden=false;
   const progress=()=>{$("progress").textContent=qs.length?`الأسئلة: ${qs.filter(x=>x.done).length} من ${qs.length}`:""};
   progress();
-  const big=on=>{stage.classList.toggle("big",on);document.body.classList.toggle("locked",on)};
-  $("full").onclick=()=>big(true);
-  $("close").onclick=()=>big(false);
-  document.addEventListener("keydown",e=>{if(e.key==="Escape")big(false)});
   function resume(from){
     open=null;panel.replaceChildren();stage.classList.remove("asking");
     // يوتيوب بياخد لحظة على ما يرجع، فمنسألش تاني غير لما يوصل للمكان
@@ -183,17 +172,31 @@ function show(){
   }
   function ask(x){
     open=x;player.pauseVideo();stage.classList.add("asking");
-    const card=el("section","","q");card.append(el("h3",x.q));
-    if(x.m)card.append(el("div",x.m,"m"));
+    // لو الفيديو مكبّر نصغّره عشان السؤال يبان
+    if(document.fullscreenElement||document.webkitFullscreenElement)(document.exitFullscreen||document.webkitExitFullscreen).call(document);
+    // السؤال الأصلي وبعده البدايل اللي في more، ولو خلصوا نلف من الأول
+    const all=[x,...(x.more||[])],cur=all[x.tries%all.length];
+    const card=el("section","","q");card.append(el("h3",cur.q));
+    if(cur.m)card.append(el("div",cur.m,"m"));
     const note=el("p"),actions=el("div");
-    const buttons=x.o.map((text,i)=>{
+    // ترتيب الاختيارات بيتغير كل مرة
+    const buttons=cur.o.map((text,i)=>({text,ok:i===cur.a})).sort(()=>Math.random()-.5).map(({text,ok})=>{
       const b=el("button",text);b.type="button";
       b.onclick=()=>{
-        if(i!==x.a){x.wrong=true;b.className="no";b.disabled=true;note.textContent="مش صح، حاول تاني.";return}
-        x.done=true;b.className="ok";buttons.forEach(y=>y.disabled=true);progress();
+        buttons.forEach(y=>y.disabled=true);b.className=ok?"ok":"no";
+        if(!ok){
+          x.wrong=true;x.tries++;
+          if(x.tries<all.length){
+            note.textContent="❌ إجابة غلط. جاوب على السؤال ده.";
+            const next=el("button","سؤال جديد","btn");next.type="button";next.onclick=()=>ask(x);
+            actions.prepend(next);
+          }else note.textContent="❌ إجابة غلط. ارجع اسمع الجزء ده وبعدين جاوب تاني.";
+          return;
+        }
+        x.done=true;progress();
         note.textContent="✅ صح";
         // سطور المعادلات لازم تتكتب من الشمال لليمين
-        for(const t of (x.s||"").split("\n").filter(Boolean)){const d=el("div",t);if(!/[\u0600-\u06FF]/.test(t))d.dir="ltr";note.append(d)}
+        for(const t of (cur.s||"").split("\n").filter(Boolean)){const d=el("div",t);if(!/[\u0600-\u06FF]/.test(t))d.dir="ltr";note.append(d)}
         const go=el("button","كمّل الفيديو","btn");go.type="button";go.onclick=()=>resume(x.t);
         actions.replaceChildren(go);
       };
@@ -222,7 +225,7 @@ function show(){
   }
   window.onYouTubeIframeAPIReady=()=>{
     player=new YT.Player("player",{videoId:videoId(v.youtube),
-      playerVars:{playsinline:1,rel:0,fs:0,disablekb:1},
+      playerVars:{playsinline:1,rel:0,fs:1,disablekb:1},
       events:{
         onReady:()=>setInterval(check,200),
         onStateChange:e=>{if(e.data===0)check(true)},
