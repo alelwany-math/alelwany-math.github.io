@@ -5,6 +5,7 @@
 <style id="cloak">html{background:#0b0b0e}body{visibility:hidden}</style>
 <noscript><style>body{visibility:visible!important}</style></noscript>
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="امتحانات العلواني في الرياضيات أونلاين.">
 <title>الامتحان | العلواني في الرياضيات</title>
 <link rel="preconnect" href="https://script.google.com">
 <link rel="preconnect" href="https://script.googleusercontent.com">
@@ -137,18 +138,27 @@ async function shrink(file){
   }finally{URL.revokeObjectURL(url)}
 }
 async function upload(file,student,exam,q){
-  const r=await fetch(UPLOAD_URL,{method:"POST",body:JSON.stringify({name:student,exam,q,image:await shrink(file)})});
-  const res=await r.json();if(!res.ok)throw 0;return res.url;
+  const image=await shrink(file);
+  // أقصى انتظار دقيقة، عشان الصورة المعلقة متوقفش إرسال الدرجة
+  const stop=new AbortController(),timer=setTimeout(()=>stop.abort(),60000);
+  try{
+    const r=await fetch(UPLOAD_URL,{method:"POST",body:JSON.stringify({name:student,exam,q,image}),signal:stop.signal});
+    const res=await r.json();if(!res.ok)throw 0;return res.url;
+  }finally{clearTimeout(timer)}
 }
 const EXAMS=[], $=id=>document.getElementById(id);
 const id=parseInt(new URLSearchParams(location.search).get("id"),10);
 function el(tag,text,cls){const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e}
+// محاولة واحدة لكل امتحان على الجهاز
+const doneKey=()=>"done:"+id+":"+EXAMS[0].title+":"+EXAMS[0].questions.length;
+function remember(data,sent){try{localStorage.setItem(doneKey(),JSON.stringify({data,sent}))}catch{}}
+function saved(){try{return JSON.parse(localStorage.getItem(doneKey()))}catch{return null}}
 async function send(data){
   const box=$("sent");box.hidden=false;box.textContent="جاري إرسال درجتك... متقفلش الصفحة";box.classList.add("sending");
   try{
     const r=await fetch(RESULTS_URL,{method:"POST",body:JSON.stringify(data),keepalive:true});
     if((await r.text()).trim()!=="ok")throw 0;
-    box.classList.remove("sending");box.textContent="✅ درجتك اتبعتت للمستر.";
+    box.classList.remove("sending");box.textContent="✅ درجتك اتبعتت للمستر.";remember(data,true);
   }catch{
     box.classList.remove("sending");
     box.textContent="⚠️ الدرجة متبعتتش. اتأكد من النت وحاول تاني. ";
@@ -173,6 +183,13 @@ function show(){
   if(!ex){$("title").textContent="الامتحان ده مش موجود.";return}
   $("title").textContent=ex.title;
   let student="";
+  const old=saved();
+  if(old){
+    const d=old.data,box=$("sent");
+    box.hidden=false;box.textContent="سلّمت الامتحان ده قبل كده."+(d.total?` درجتك ${d.score} من ${d.total}`:"");
+    if(!old.sent)send(d);
+    return;
+  }
   $("start").hidden=false;
   $("start").onsubmit=e=>{e.preventDefault();student=$("name").value.trim();if(nameParts(student)<3){$("nameError").hidden=false;$("name").focus();return}
     $("nameError").hidden=true;
@@ -255,8 +272,11 @@ function show(){
   }
   submit.append(icon);submit.setAttribute("aria-expanded","false");
   const yes=button("متأكد","btn"),more=button("أكمل","btn");
-  inner.append(yes,more);menu.append(inner);menu.inert=true;wrap.append(submit,menu);
-  const toggle=on=>{wrap.classList.toggle("open",on);submit.setAttribute("aria-expanded",on);menu.inert=!on;
+  const missing=el("p");missing.style.cssText="text-align:center;font-weight:800;margin-top:10px";
+  inner.append(missing,yes,more);menu.append(inner);menu.inert=true;wrap.append(submit,menu);
+  const toggle=on=>{
+    const n=ex.questions.filter((_,i)=>picks[i]===undefined).length;
+    missing.textContent=n?`⚠️ أسئلة من غير إجابة: ${n}`:"";wrap.classList.toggle("open",on);submit.setAttribute("aria-expanded",on);menu.inert=!on;
     if(on)setTimeout(()=>menu.scrollIntoView({behavior:"smooth",block:"nearest"}),350)};
   $("list").append(nav,wrap);$("list").prepend(bar);
   // أقرب سؤال لسه فيه وقت بعد رقم معين
@@ -420,14 +440,18 @@ function show(){
   }
   yes.onclick=()=>{
     yes.disabled=more.disabled=submit.disabled=true;
-    clearInterval(timer);document.querySelectorAll(".flyer").forEach(f=>f.remove());flyToChat(finish);
+    clearInterval(timer);document.querySelectorAll(".flyer").forEach(f=>f.remove());
+    // لو الطالب خرج من الصفحة وقت الأنيميشن، نسلّم فوراً
+    document.addEventListener("visibilitychange",()=>{if(document.hidden)finish()});
+    addEventListener("pagehide",()=>finish());
+    flyToChat(finish);
   };
   async function finish(){
     if(!bar.isConnected)return;unlock();cards.forEach(c=>c.note&&c.note.remove());clearInterval(timer);nav.remove();wrap.remove();bar.remove();cards.forEach(c=>c.card.hidden=false);$("score").hidden=false;
     cards.forEach(c=>{if(c.field){c.field.disabled=true;const f=c.card.querySelector("input[type=file]");if(f){f.disabled=true;f.parentNode.hidden=true}}});
     if(uploads.length){$("score").textContent="بنرفع الصور... متقفلش الصفحة";await Promise.all(uploads)}
     // بيوحد الأرقام العربي والإنجليزي ويشيل المسافات والفواصل
-    const norm=v=>String(v).replace(/[٠-٩]/g,c=>"٠١٢٣٤٥٦٧٨٩".indexOf(c)).replace(/[\s,،٬]/g,"");
+    const norm=v=>String(v).replace(/[٠-٩]/g,c=>"٠١٢٣٤٥٦٧٨٩".indexOf(c)).replace(/٫/g,".").replace(/[−–]/g,"-").replace(/[\s,،٬]/g,"");
     let right=0,total=0;const wrong=[],essays=[];
     ex.questions.forEach((x,n)=>{
       const {card,buttons,field}=cards[n],i=picks[n];
@@ -451,12 +475,13 @@ function show(){
     });
     $("score").textContent=total?`خلصت! درجتك ${right} من ${total}`+(essays.length?" (المقالي لسه هيتصحح)":""):"خلصت! إجاباتك هتتبعت للمستر";
     if(total)showResult(right,total);
-    send({name:student,exam:ex.title,score:right,total,wrong:wrong.join(" ، ")||"مفيش",essay:essays.join("\n")});
+    const data={name:student,exam:ex.title,score:right,total,wrong:wrong.join(" ، ")||"مفيش",essay:essays.join("\n")};
+    remember(data,false);send(data);
   };
 }
 const sc=document.createElement("script");sc.src="exam"+(id||0)+".js?v="+Date.now();sc.onload=sc.onerror=show;document.head.append(sc);
 </script>
-<script src="theme.js?v=24"></script>
+<script src="theme.js?v=25"></script>
 <script>document.getElementById("cloak").remove()</script>
 </body>
 </html>

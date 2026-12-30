@@ -378,3 +378,11 @@ document.head.insertAdjacentHTML('beforeend', `<style>
     });
   }, true);
 })();
+
+/* الموبايل: العنكبوت ورا الكبسولات من غير ما يبان من خلالها، والمعادلات أهدى */
+document.head.insertAdjacentHTML('beforeend', `<style>
+  @media(max-width:700px){
+    header .brand,header .owner,header .wa{background:linear-gradient(160deg,#ffffff3d,#ffffff0a 50%,#e81c2e33),#141419}
+    header::before{animation:eq-move 30s linear infinite;opacity:.22}
+  }
+</style>`);

@@ -5,6 +5,7 @@
 <style id="cloak">html{background:#0b0b0e}body{visibility:hidden}</style>
 <noscript><style>body{visibility:visible!important}</style></noscript>
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="فيديوهات العلواني في الرياضيات مع أسئلة.">
 <title>الفيديو | العلواني في الرياضيات</title>
 <link rel="preconnect" href="https://script.google.com">
 <link rel="preconnect" href="https://script.googleusercontent.com">
@@ -149,11 +150,31 @@ nav{flex-wrap:wrap}
 <body>
 <header><div class="wrap"><nav><span class="logo">π</span><a href="./" style="color:#fff;text-decoration:none">العلواني في الرياضيات</a><span class="owner">أ. أحمد علواني</span><a class="wa" href="https://wa.me/201010682378" target="_blank" rel="noopener" aria-label="كلمنا على واتساب"><i><img src="https://cdn.jsdelivr.net/npm/simple-icons@13/icons/whatsapp.svg" alt="واتساب" width="22" height="22"></i><bdi dir="ltr">01010682378</bdi></a></nav></div></header>
 <main class="box"><h2 id="title">جاري التحميل...</h2>
+<form id="who" class="q" hidden><input id="name" required maxlength="60" placeholder="اكتب اسمك الثلاثي" aria-label="اسم الطالب"><p id="nameError" role="alert" hidden style="color:#ff5a66">اكتب اسمك الثلاثي.</p><button class="btn" style="margin-top:12px;cursor:pointer;font:inherit">ابدأ الفيديو</button></form>
+<p id="sent" role="status" hidden style="text-align:center;margin-bottom:12px"></p>
 <div id="stage" hidden><div id="screen"><div id="player"></div><div id="panel" aria-live="assertive"></div></div></div>
 <p id="progress" hidden></p><p id="hint" hidden></p>
 <p><a class="btn" href="./">رجوع</a></p></main>
 <script>
 const $=id=>document.getElementById(id);
+const RESULTS_URL="https://script.google.com/macros/s/AKfycbw8ebH459JC-gmGkWMN7k_MPyCPIb0XCn3UVDrnLPULxBEAEIBDTgQ31Q9bkfFeGlvH/exec";
+// عدد الأسماء: "عبد الله" و"أبو بكر" و"نور الدين" كل واحد منهم اسم واحد
+function nameParts(name){
+  return name.trim().replace(/(^|\s)(عبد|أبو|ابو)\s+/g,"$1$2").replace(/\s+(الدين|الإسلام|الاسلام)(?=\s|$)/g,"$1")
+    .split(/\s+/).filter(w=>w.replace(/[^\p{L}]/gu,"").length>1).length;
+}
+let student="";
+async function send(data){
+  const box=$("sent");box.hidden=false;box.textContent="جاري إرسال درجتك... متقفلش الصفحة";
+  try{
+    const r=await fetch(RESULTS_URL,{method:"POST",body:JSON.stringify(data),keepalive:true});
+    if((await r.text()).trim()!=="ok")throw 0;
+    box.textContent="✅ درجتك اتبعتت للمستر.";
+  }catch{
+    box.textContent="⚠️ الدرجة متبعتتش. اتأكد من النت. ";
+    const b=el("button","إعادة الإرسال","btn");b.type="button";b.onclick=()=>send(data);box.append(b);
+  }
+}
 // آيفون مش بيسمح بظهور أي حاجة فوق ملء الشاشة بتاع يوتيوب، فبنستبدله بلف الموبايل
 const iphone=/iPhone|iPod/.test(navigator.userAgent);
 if(iphone)document.documentElement.classList.add("iphone");
@@ -170,7 +191,13 @@ function show(){
   const qs=(v.questions||[]).map(x=>({...x,t:seconds(x.at),done:false,wrong:false,tries:0})).sort((a,b)=>a.t-b.t);
   const stage=$("stage"),panel=$("panel");
   let player,open=null,back=null;
-  stage.hidden=$("progress").hidden=false;
+  let sent=false;
+  $("who").hidden=false;
+  $("who").onsubmit=e=>{
+    e.preventDefault();student=$("name").value.trim();
+    if(nameParts(student)<3){$("nameError").hidden=false;return}
+    $("who").hidden=true;stage.hidden=$("progress").hidden=false;loadPlayer();
+  };
   if(iphone){$("hint").textContent="📱 لف الموبايل بالعرض عشان الفيديو يملا الشاشة.";$("hint").hidden=false}
   const progress=()=>{$("progress").textContent=qs.length?`الأسئلة: ${qs.filter(x=>x.done).length} من ${qs.length}`:""};
   progress();
@@ -227,6 +254,7 @@ function show(){
     if(x){if(!ended)player.seekTo(x.t,true);ask(x)}
     else if(ended&&qs.length){
       const first=qs.filter(y=>!y.wrong).length;
+      if(!sent){sent=true;send({name:student,exam:"فيديو: "+v.title,score:first,total:qs.length,wrong:qs.map((y,n)=>y.wrong?`سؤال ${n+1}`:"").filter(Boolean).join(" ، ")||"مفيش",essay:""})}
       stage.classList.add("asking");
       const box=el("section","","q");box.append(el("h3","خلصت الفيديو 👏"),el("p",`جاوبت من أول مرة على ${first} من ${qs.length}`));
       const go=el("button","شوف الفيديو تاني","btn");go.type="button";go.onclick=()=>resume(0);
@@ -242,13 +270,15 @@ function show(){
         onError:()=>{$("title").textContent="الفيديو مش شغال. ابعت للمستر على الواتساب."}
       }});
   };
+  function loadPlayer(){
   const api=document.createElement("script");api.src="https://www.youtube.com/iframe_api";
   api.onerror=()=>{$("title").textContent="يوتيوب ما فتحش. اتأكد من النت وحمّل الصفحة تاني."};
   document.head.append(api);
+  }
 }
 const sc=document.createElement("script");sc.src="videos.js?v="+Date.now();sc.onload=sc.onerror=show;document.head.append(sc);
 </script>
-<script src="theme.js?v=17"></script>
+<script src="theme.js?v=25"></script>
 <script>document.getElementById("cloak").remove()</script>
 </body>
 </html>

@@ -9,6 +9,7 @@ window.VIDEOS = [
     id: 1,
     title: "فيديو تجريبي",
     grade: "تجربة",
+    hidden: true,
     youtube: "https://www.youtube.com/watch?v=aqz-KE-bpKQ",
     questions: [
       {at:"0:10", q:"ما ناتج الجمع؟", m:"25 + 17", o:["32","42","52","41"], a:1, s:"25 + 17 = 42",
